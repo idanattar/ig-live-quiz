@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מעגלי השפעה · חידון חי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.frame{max-width:1400px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:clamp(16px,1.6vw,22px)}
+.lobby{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.qrbox{background:#fff;border-radius:22px;padding:16px;justify-self:center}
+.qrbox img,.qrbox canvas{display:block;width:clamp(200px,24vw,320px)!important;height:auto!important}
+.pin{font:700 clamp(54px,8vw,110px)/1 "Rubik",sans-serif;letter-spacing:.06em;direction:ltr;
+  background:linear-gradient(45deg,var(--g1),var(--g2) 50%,var(--g3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.url{direction:ltr;font-size:clamp(15px,1.4vw,19px);overflow-wrap:anywhere}
+.names{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;min-height:120px}
+.names span{background:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:clamp(16px,1.6vw,22px);animation:pop .35s ease both}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.count{font:700 clamp(40px,5vw,72px)/1 "Rubik",sans-serif}
+.qtext{font-size:clamp(30px,4.2vw,60px);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,18px)}
+.tile{border-radius:18px;padding:clamp(14px,2vw,26px);min-height:clamp(90px,13vh,150px);display:grid;gap:10px;align-content:center;
+  font:500 clamp(20px,2.4vw,34px)/1.2 "Rubik","Heebo",sans-serif;color:#fff;transition:opacity .4s,filter .4s}
+.tile .row{display:flex;align-items:center;gap:14px}
+.tile .row .t{flex:1}
+.tile .n{font-size:.8em;opacity:.9;white-space:nowrap}
+.tile .bar{height:12px;border-radius:999px;background:rgba(0,0,0,.25);overflow:hidden;display:none}
+.tile .bar b{display:block;height:100%;width:0;background:rgba(255,255,255,.9);border-radius:inherit;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.k2 .bar b{background:#1a1405}
+.tile .v{font-size:.72em;direction:ltr;white-space:nowrap;display:none}
+.reveal .tile .bar,.reveal .tile .v{display:block}
+.reveal .tile.no{opacity:.32;filter:saturate(.4)}
+.reveal .tile.yes{box-shadow:0 0 0 4px #fff}
+.timer{font:700 clamp(40px,5vw,72px)/1 "Rubik",sans-serif;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.fact{font-size:clamp(18px,1.9vw,26px);border-inline-start:4px solid var(--g3);padding:10px 18px;background:rgba(255,255,255,.04);border-radius:12px;margin:0}
+.fact b{color:#fff}
+.board{list-style:none;margin:0 auto;padding:0;display:grid;gap:10px;width:min(820px,100%)}
+.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--ink2);border:1px solid var(--line);
+  border-radius:16px;padding:12px 20px;font:500 clamp(20px,2.2vw,30px) "Rubik","Heebo",sans-serif;animation:pop .4s ease both}
+.board li .s{font-variant-numeric:tabular-nums;direction:ltr}
+.board li .r{color:var(--muted)}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,2vw,24px)}
+.podium div{display:grid;justify-items:center;gap:10px;width:clamp(110px,16vw,220px)}
+.podium .p{width:100%;border-radius:16px 16px 6px 6px;display:grid;place-items:center;font:700 clamp(36px,4vw,60px) "Rubik",sans-serif;color:#fff}
+.podium .nm{font:500 clamp(18px,2vw,28px) "Rubik","Heebo",sans-serif;text-align:center;overflow-wrap:anywhere}
+.podium .sc{color:var(--muted);direction:ltr}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+@media (max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main class="frame">
+
+  <section id="s-load" class="center" style="display:grid;gap:14px">
+    <h1 style="font-size:clamp(32px,4vw,56px)">כמה טוב אתם מכירים את אינסטגרם?</h1>
+    <p class="muted" id="loadMsg">מכין משחק…</p>
+  </section>
+
+  <section id="s-lobby" class="hidden" style="display:grid;gap:28px">
+    <div class="center" style="display:grid;gap:8px">
+      <h1 style="font-size:clamp(32px,4.2vw,60px)">כמה טוב אתם מכירים את אינסטגרם?</h1>
+      <p class="muted" style="margin:0;font-size:clamp(16px,1.6vw,22px)">סרקו, הכניסו שם, ושחקו מהטלפון. 12 שאלות על 12,000 החשבונות הגדולים בעולם.</p>
+    </div>
+    <div class="lobby">
+      <div class="center" style="display:grid;gap:12px">
+        <div class="qrbox" id="qr"></div>
+        <div class="muted">קוד משחק</div>
+        <div class="pin" id="pin"></div>
+        <div class="url muted" id="url"></div>
+      </div>
+      <div style="display:grid;gap:14px">
+        <div style="display:flex;align-items:baseline;gap:12px"><span class="count" id="pcount">0</span><span class="muted" style="font-size:20px">שחקנים בפנים</span></div>
+        <div class="names" id="names"><span class="muted" style="border:0;background:none;animation:none">מחכים לשחקן הראשון…</span></div>
+      </div>
+    </div>
+    <div class="actions"><button class="btn" id="start" disabled>מתחילים</button></div>
+  </section>
+
+  <section id="s-q" class="hidden" style="display:grid;gap:clamp(18px,2.6vw,30px)">
+    <div class="top">
+      <span class="muted" id="qnum"></span>
+      <span class="timer" id="timer"></span>
+      <span class="muted"><b id="acount" style="color:var(--text)">0</b> ענו</span>
+    </div>
+    <h2 class="qtext" id="qtext"></h2>
+    <div class="grid" id="tiles"></div>
+    <p class="fact hidden" id="fact"></p>
+    <div class="actions"><button class="btn" id="next">סיימו את הזמן</button></div>
+  </section>
+
+  <section id="s-board" class="hidden" style="display:grid;gap:26px">
+    <h2 class="center" style="font-size:clamp(30px,3.6vw,52px)" id="boardTitle">טבלת המובילים</h2>
+    <ol class="board" id="board"></ol>
+    <div class="actions"><button class="btn" id="next2">השאלה הבאה</button></div>
+  </section>
+
+  <section id="s-end" class="hidden" style="display:grid;gap:30px">
+    <h2 class="center" style="font-size:clamp(34px,4.4vw,64px)">והמנצחים הם…</h2>
+    <div class="podium" id="podium"></div>
+    <ol class="board" id="rest"></ol>
+    <p class="center muted" style="margin:0;font-size:clamp(18px,2vw,26px)">ועכשיו שלב 2: בטלפון מחכה לכם המפה. חפשו את מי שהפתיע אתכם.</p>
+    <div class="actions"><button class="btn ghost" id="again">משחק חדש</button></div>
+  </section>
+
+</main>
+
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const Q = window.QUESTIONS, LIMIT = window.QUESTION_SECONDS || 20;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n >= 1e6 ? (n/1e6 >= 100 ? Math.round(n/1e6) : (n/1e6).toFixed(1).replace(/\.0$/,'')) + 'M' : Math.round(n/1e3) + 'K';
+const val = (t, v) => t.pct ? v + '%' : t.cnt ? v + ' חשבונות' : fmt(v);
+const SCREENS = ['s-load','s-lobby','s-q','s-board','s-end'];
+const show = id => SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
+
+let sb, pin, chan, phase = 'lobby', qi = -1, startedAt = 0, startedIso = null, revealed = false, tick = null;
+const players = new Map();   // uid -> {name, score}
+const answered = new Set();
+
+function fail(msg){ show('s-load'); $('loadMsg').innerHTML = '<span class="err"></span>'; $('loadMsg').firstChild.textContent = msg; }
+
+async function init(){
+  if (!window.supabase || !window.SUPABASE_URL || /YOUR-PROJECT/.test(window.SUPABASE_URL)) return fail('חסרים פרטי Supabase בקובץ config.js.');
+  sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+  let { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    const r = await sb.auth.signInAnonymously();
+    if (r.error) return fail('ההתחברות נכשלה. ודא ש־Anonymous sign-ins מופעל ב־Supabase. (' + r.error.message + ')');
+  }
+  for (let k = 0; k < 8 && !pin; k++) {
+    const p = String(1000 + Math.floor(Math.random() * 9000));
+    const { error } = await sb.from('games').insert({ pin: p, cur: { state: 'lobby', total: Q.length } });
+    if (!error) pin = p;
+    else if (error.code !== '23505') return fail('לא הצלחתי ליצור משחק: ' + error.message + ' (הרצת את setup.sql?)');
+  }
+  if (!pin) return fail('לא נמצא קוד פנוי. נסה לרענן.');
+
+  const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  const link = base + 'play.html?pin=' + pin;
+  $('pin').textContent = pin;
+  $('url').textContent = base.replace(/^https?:\/\//, '') + 'play.html';
+  new QRCode($('qr'), { text: link, width: 320, height: 320, colorDark: '#0c1124', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+
+  chan = sb.channel('host-' + pin)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: 'pin=eq.' + pin }, p => {
+      const r = p.new; if (!r || !r.uid) return;
+      const isNew = !players.has(r.uid);
+      players.set(r.uid, { name: r.name, score: r.score });
+      if (isNew) renderLobby();
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answers', filter: 'pin=eq.' + pin }, p => {
+      const r = p.new; if (!r || r.q !== qi || revealed) return;
+      answered.add(r.uid); $('acount').textContent = answered.size;
+      if (players.size && answered.size >= players.size) reveal();
+    })
+    .subscribe();
+  show('s-lobby');
+  renderLobby();
+}
+
+function renderLobby(){
+  $('pcount').textContent = players.size;
+  $('start').disabled = players.size === 0;
+  if (!players.size) return;
+  $('names').innerHTML = [...players.values()].map(p => '<span>' + esc(p.name) + '</span>').join('');
+}
+
+async function setCur(cur){
+  const { data, error } = await sb.from('games').update({ cur }).eq('pin', pin).select('started_at').single();
+  if (error) { alertBar('שגיאת חיבור: ' + error.message); return null; }
+  return data;
+}
+function alertBar(m){ console.error(m); $('qnum').textContent = m; }
+
+async function ask(i){
+  qi = i; revealed = false; answered.clear(); phase = 'question';
+  const t = Q[i];
+  $('qnum').textContent = 'שאלה ' + (i + 1) + ' מתוך ' + Q.length;
+  $('qtext').textContent = t.q;
+  $('acount').textContent = '0';
+  $('fact').classList.add('hidden');
+  $('s-q').classList.remove('reveal');
+  $('next').textContent = 'סיימו את הזמן';
+  $('tiles').innerHTML = t.o.map((o, k) =>
+    '<div class="tile k' + k + '"><div class="row"><span class="shape s' + k + '"></span><span class="t">' + esc(o[0]) + '</span>' +
+    '<span class="n" data-n></span></div><div class="bar"><b></b></div><div class="v"></div></div>').join('');
+  show('s-q');
+  const row = await setCur({ state: 'question', q: i, total: Q.length, text: t.q, opts: t.o.map(o => o[0]), limit: LIMIT });
+  startedIso = row && row.started_at || null;
+  startedAt = startedIso ? new Date(startedIso).getTime() : Date.now();
+  let left = LIMIT; $('timer').textContent = left;
+  clearInterval(tick);
+  tick = setInterval(() => { left--; $('timer').textContent = Math.max(0, left); if (left <= 0) reveal(); }, 1000);
+}
+
+async function reveal(){
+  if (revealed) return; revealed = true; phase = 'reveal'; clearInterval(tick);
+  $('timer').textContent = '';
+  $('next').textContent = 'טבלת המובילים';
+  const t = Q[qi];
+  const { data: ans } = await sb.from('answers').select('uid,a,created_at').eq('pin', pin).eq('q', qi);
+  const list = ans || [];
+  const dist = [0, 0, 0, 0];
+  const byUid = new Map(list.map(r => [r.uid, r]));
+  const ups = [];
+  for (const [uid, p] of players) {
+    const r = byUid.get(uid);
+    let pts = 0, ok = false;
+    if (r) {
+      dist[r.a]++;
+      ok = r.a === t.a;
+      const sec = Math.max(0, (new Date(r.created_at).getTime() - startedAt) / 1000);
+      if (ok) pts = Math.round(1000 * (1 - Math.min(1, sec / LIMIT) / 2));
+    }
+    p.score += pts;
+    ups.push(sb.from('players').update({ score: p.score, last: { q: qi, pts, ok, none: !r } }).eq('pin', pin).eq('uid', uid));
+  }
+  ups.push(sb.from('rounds').upsert({ pin, q: qi, question: t.q, opts: t.o.map(o => o[0]), correct: t.a, accounts: t.acc || [], started_at: startedIso }));
+  await Promise.all(ups);
+  await setCur({ state: 'reveal', q: qi, total: Q.length, text: t.q, opts: t.o.map(o => o[0]), correct: t.a });
+
+  const max = Math.max(...t.o.map(o => o[1] || 0));
+  $('s-q').classList.add('reveal');
+  $('tiles').querySelectorAll('.tile').forEach((el, k) => {
+    el.classList.add(k === t.a ? 'yes' : 'no');
+    el.querySelector('[data-n]').textContent = dist[k] + ' בחרו';
+    el.querySelector('.v').textContent = t.o[k][1] != null ? val(t, t.o[k][1]) : '';
+    if (t.o[k][1] == null) el.querySelector('.bar').style.visibility = 'hidden';
+    const b = el.querySelector('.bar b');
+    requestAnimationFrame(() => requestAnimationFrame(() => { b.style.width = (t.o[k][1] ? t.o[k][1] / max * 100 : 0) + '%'; }));
+  });
+  $('fact').innerHTML = t.f; $('fact').classList.remove('hidden');
+}
+
+function ranked(){ return [...players.values()].sort((a, b) => b.score - a.score); }
+
+async function board(){
+  phase = 'board';
+  const last = qi === Q.length - 1;
+  $('boardTitle').textContent = last ? 'רגע לפני הסוף' : 'טבלת המובילים';
+  $('next2').textContent = last ? 'לתוצאות' : 'השאלה הבאה';
+  $('board').innerHTML = ranked().slice(0, 5).map((p, i) =>
+    '<li style="animation-delay:' + (i * 0.08) + 's"><span class="r">' + (i + 1) + '</span><span>' + esc(p.name) + '</span><span class="s">' + p.score + '</span></li>').join('');
+  show('s-board');
+  await setCur({ state: 'board', q: qi, total: Q.length });
+}
+
+async function end(){
+  phase = 'end';
+  const r = ranked();
+  const order = [1, 0, 2], h = ['clamp(90px,16vh,150px)', 'clamp(130px,24vh,220px)', 'clamp(70px,12vh,110px)'], col = ['var(--c1)', 'var(--g2)', 'var(--c0)'];
+  $('podium').innerHTML = order.filter(i => r[i]).map(i =>
+    '<div><span class="nm">' + esc(r[i].name) + '</span><span class="sc">' + r[i].score + '</span>' +
+    '<span class="p" style="height:' + h[order.indexOf(i)] + ';background:' + col[order.indexOf(i)] + '">' + (i + 1) + '</span></div>').join('');
+  $('rest').innerHTML = r.slice(3, 10).map((p, i) =>
+    '<li><span class="r">' + (i + 4) + '</span><span>' + esc(p.name) + '</span><span class="s">' + p.score + '</span></li>').join('');
+  show('s-end');
+  await setCur({ state: 'end', total: Q.length });
+}
+
+function advance(){
+  if (phase === 'lobby') { if (players.size) ask(0); }
+  else if (phase === 'question') reveal();
+  else if (phase === 'reveal') board();
+  else if (phase === 'board') { qi < Q.length - 1 ? ask(qi + 1) : end(); }
+}
+$('start').onclick = advance;
+$('next').onclick = advance;
+$('next2').onclick = advance;
+$('again').onclick = () => location.reload();
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft') { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); advance(); }
+});
+
+init().catch(e => fail('שגיאה: ' + e.message));
+}
+</script>
+</body>
+</html>

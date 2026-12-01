@@ -1,0 +1,38 @@
+/* VOICE: a live party quiz, loud on the big screen, calm and thumb-sized on the phone.
+   IDEA: the same camera body as מעגלי השפעה; the projected screen is the lens.
+   PICTURE: the four answer tiles (shape + colour) and the follower bars that grow on reveal.
+   COLOUR and TYPE: night #0c1124, Instagram gradient accent, four answer colours; Rubik + Heebo.
+   LAYOUT: one centred stage; host is wide for a projector, player is one column for a phone. */
+:root{color-scheme:dark;--ink:#0c1124;--ink2:#141a33;--line:#2a3256;--text:#e8ebf7;--muted:#8d95b8;
+  --g1:#6a3cff;--g2:#be46ff;--g3:#ff5fa8;--ok:#4fd1a5;--bad:#ff6b7f;
+  --c0:#ff5f7e;--c1:#4f8dff;--c2:#f3b860;--c3:#3cc897}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--ink);color:var(--text)}
+body{margin:0;font:16px/1.5 "Heebo",system-ui,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh}
+h1,h2,.display{font-family:"Rubik","Heebo",sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+.frame{position:relative;min-height:100vh;min-height:100dvh;padding:clamp(36px,5vw,64px) clamp(24px,5vw,72px);display:grid;align-content:center;gap:24px}
+.frame::before{content:"";position:fixed;inset:10px;pointer-events:none;border-radius:clamp(30px,5vw,72px);padding:3px;
+  background:linear-gradient(45deg,var(--g1),var(--g2) 50%,var(--g3));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.3}
+.frame::after{content:"";position:fixed;top:clamp(24px,3.5vw,44px);left:clamp(24px,3.5vw,44px);width:16px;aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(45deg,var(--g2),var(--g3));opacity:.35;animation:flash 4.5s ease-in-out infinite}
+@keyframes flash{50%{opacity:.85;box-shadow:0 0 18px rgba(255,95,168,.55)}}
+.muted{color:var(--muted)}
+.center{text-align:center;justify-items:center}
+.hidden{display:none!important}
+.btn{font:500 18px "Rubik","Heebo",sans-serif;color:#fff;border:0;border-radius:999px;min-height:52px;padding:0 32px;cursor:pointer;
+  background:linear-gradient(45deg,var(--g1),var(--g2) 50%,var(--g3))}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn:focus-visible,.ans:focus-visible,input:focus-visible{outline:2px solid var(--g3);outline-offset:3px}
+input{font:inherit;font-size:20px;color:var(--text);background:var(--ink2);border:1px solid var(--line);border-radius:14px;min-height:56px;padding:0 18px;width:100%;text-align:center}
+.card{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,32px)}
+.err{color:var(--bad);margin:0}
+.shape{display:inline-block;width:1.1em;height:1.1em;flex:none;background:#fff;opacity:.92}
+.s0{clip-path:polygon(50% 6%,96% 92%,4% 92%)}
+.s1{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.s2{border-radius:50%}
+.s3{border-radius:3px;transform:scale(.86)}
+.k0{background:var(--c0)}.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}
+.k2,.k2 *{color:#1a1405}.k2 .shape{background:#1a1405}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
