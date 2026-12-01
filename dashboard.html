@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מעגלי השפעה · מה קרה במשחק</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.frame{max-width:1280px;margin:0 auto;align-content:start}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 24px}
+.head h1{font-size:clamp(28px,3.6vw,44px)}
+.head p{margin:6px 0 0;color:var(--muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select{font:inherit;font-size:16px;color:var(--text);background:var(--ink2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+.btn.sm{min-height:44px;font-size:15px;padding:0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font:700 clamp(26px,3vw,34px)/1.1 "Rubik",sans-serif;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:14px}
+section.panel{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.4vw,28px);display:grid;gap:14px}
+section.panel h2{font-size:clamp(20px,2.2vw,26px)}
+section.panel .sub{color:var(--muted);margin:-6px 0 0;font-size:15px;max-width:80ch}
+/* hesitation timeline */
+.tl{display:grid;gap:6px}
+.tl .axis,.tl .row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.2em;gap:12px;align-items:center}
+.tl .axis{color:var(--muted);font-size:12px}
+.tl .axis .ticks{position:relative;height:16px;direction:ltr}
+.tl .axis .ticks span{position:absolute;transform:translateX(-50%)}
+.tl .q{font-size:14px;line-height:1.3}
+.tl .q small{display:block;color:var(--muted);font-size:12px}
+.tl .lanes{display:grid;gap:3px;direction:ltr;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/15 - 1px),rgba(255,255,255,.05) calc(100%/15 - 1px) calc(100%/15));border-radius:8px;padding:4px 0}
+.tl svg{display:block;width:100%;overflow:visible}
+.tl .res{font:500 14px "Rubik",sans-serif;text-align:left;direction:ltr;white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:13px;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-inline-end:6px}
+/* network */
+.net{position:relative;height:clamp(420px,62vh,640px);border-radius:16px;background:radial-gradient(circle at 50% 50%,rgba(106,60,255,.10),transparent 60%),var(--ink);overflow:hidden}
+.net svg{position:absolute;inset:0;width:100%;height:100%}
+.net .tip{position:absolute;pointer-events:none;background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.net .tip b{display:block;font-size:14px}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}
+.path li{display:grid;grid-template-columns:1.8em minmax(0,12em) minmax(0,1fr) 5.6em;gap:10px;align-items:center;font-size:14px;counter-increment:s}
+.path li::before{content:counter(s);color:var(--muted);text-align:center}
+.path li .bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.path li .bar b{display:block;height:100%;border-radius:inherit}
+.path li .s{color:var(--muted);text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+#gate{max-width:420px;margin:12vh auto 0;display:grid;gap:12px;text-align:center}
+.empty{color:var(--muted);text-align:center;padding:24px}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.tl .axis,.tl .row{grid-template-columns:minmax(0,1fr) 3.6em}.tl .q{grid-column:1/-1}.tl .axis>span:first-child{display:none}}
+</style>
+</head>
+<body>
+<main class="frame">
+
+  <form id="gate" class="hidden">
+    <h1 style="font-size:32px">הדשבורד של המשחק</h1>
+    <p class="muted" style="margin:0">הכנס את קוד הגישה (נמצא ב־README).</p>
+    <input id="keyIn" autocomplete="off" placeholder="קוד גישה" aria-label="קוד גישה">
+    <button class="btn" type="submit">כניסה</button>
+    <p class="err" id="gateErr" role="alert"></p>
+  </form>
+
+  <div id="app" class="hidden" style="display:grid;gap:22px">
+    <div class="head">
+      <div>
+        <h1>מה קרה במשחק</h1>
+        <p id="subtitle">כל לחיצה, כל התלבטות, וכל מי שבדקו במפה אחר כך.</p>
+      </div>
+      <div class="ctl">
+        <select id="gameSel" aria-label="משחק"></select>
+        <select id="playerSel" aria-label="שחקן"></select>
+        <button class="btn sm ghost" id="refresh" type="button">רענון</button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section class="panel">
+      <h2>התלבטויות: הדרך לכל תשובה</h2>
+      <p class="sub">כל נקודה היא סימון בטלפון, לפי הזמן מרגע שהשאלה הופיעה (0 עד 15 שניות). קו מחבר בין סימונים, והקו האנכי הוא הלחיצה על "בחר תשובה".</p>
+      <div class="legend">
+        <span><i style="background:linear-gradient(45deg,var(--g1),var(--g3))"></i>סימון של התשובה הנכונה</span>
+        <span><i style="border:2px solid var(--muted);background:transparent"></i>סימון של תשובה שגויה</span>
+        <span><i style="background:var(--ok);border-radius:2px;width:4px"></i>בחר ונכון</span>
+        <span><i style="background:var(--bad);border-radius:2px;width:4px"></i>בחר ושגוי</span>
+      </div>
+      <div class="tl" id="tl"></div>
+    </section>
+
+    <section class="panel">
+      <h2>מפת קשרים: על מי לחצו במפה</h2>
+      <p class="sub" id="netSub">כל עיגול הוא חשבון שלחצו עליו, בצבע התחום שלו. הגודל לפי כמה זמן הכרטיס נשאר פתוח. הקווים מחברים שחקן למי שבדק, והקו המקווקו הוא סדר הלחיצות. עיגולים שקופים: חשבונות מהשאלות שטעו בהן ולא בדקו.</p>
+      <div class="legend" id="catLegend"></div>
+      <div class="net" id="net"><svg id="netSvg" aria-label="מפת קשרים"></svg><div class="tip hidden" id="tip"></div></div>
+    </section>
+
+    <div class="two">
+      <section class="panel">
+        <h2 id="pathTitle">המסלול במפה</h2>
+        <ol class="path" id="path"></ol>
+      </section>
+      <section class="panel">
+        <h2>שחקנים</h2>
+        <div style="overflow-x:auto"><table id="ptable"></table></div>
+      </section>
+    </div>
+
+    <p class="muted center" style="margin:0;font-size:13px" id="foot"></p>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS = ['מוזיקה','קולנוע וטלוויזיה','ספורט','מותגים וחברות','אופנה ויופי','אנשי ציבור','מדיה','יוצרי תוכן','אחר'];
+const CCOL = ['#ff5fa8','#be46ff','#4f8dff','#f3b860','#ff8a5c','#5fd3c6','#9aa4d6','#b6f06a','#8d95b8'];
+const LET = ['א','ב','ג','ד'];
+const LIMIT = (window.QUESTION_SECONDS || 15) * 1000;
+const sec = ms => ms == null ? '–' : (ms / 1000).toFixed(1);
+let sb, KEY = null, D = null, pin = null, who = 'all', timer = null;
+
+function getKey(){ const h = location.hash.match(/key=([\w-]+)/); if (h) return h[1]; try { return localStorage.getItem('ig-dash-key'); } catch (e) { return null; } }
+function setKey(k){ try { localStorage.setItem('ig-dash-key', k); } catch (e) {} }
+
+async function load(){
+  const { data, error } = await sb.rpc('dashboard', { p_key: KEY, p_pin: pin });
+  if (error) throw error;
+  D = data; pin = D.pin;
+  render();
+}
+
+function gate(msg){ $('app').classList.add('hidden'); $('gate').classList.remove('hidden'); $('gateErr').textContent = msg || ''; }
+
+async function start(){
+  if (!window.supabase || /YOUR-PROJECT/.test(window.SUPABASE_URL || '')) return gate('חסרים פרטי Supabase ב־config.js.');
+  sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+  KEY = getKey();
+  if (!KEY) return gate();
+  $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+  try { await load(); } catch (e) { return gate(/bad key/.test(e.message || '') ? 'קוד שגוי.' : 'שגיאה: ' + e.message); }
+  clearInterval(timer); timer = setInterval(() => load().catch(() => {}), 20000);
+}
+$('gate').addEventListener('submit', e => { e.preventDefault(); const k = $('keyIn').value.trim(); if (!k) return; setKey(k); KEY = k; history.replaceState(null, '', location.pathname); start(); });
+$('refresh').onclick = () => load().catch(e => alertFoot(e.message));
+$('gameSel').onchange = () => { pin = $('gameSel').value; who = 'all'; load().catch(e => alertFoot(e.message)); };
+$('playerSel').onchange = () => { who = $('playerSel').value; render(); };
+function alertFoot(m){ $('foot').textContent = 'שגיאה: ' + m; }
+
+/* ---------- derived data ---------- */
+function model(){
+  const players = D.players || [], rounds = D.rounds || [];
+  const sel = who === 'all' ? players : players.filter(p => p.uid === who);
+  const ids = new Set(sel.map(p => p.uid));
+  const ans = (D.answers || []).filter(a => ids.has(a.uid));
+  const picks = (D.picks || []).filter(k => ids.has(k.uid));
+  const ev = (D.events || []).filter(e => ids.has(e.player));
+  return { players, sel, ids, rounds, ans, picks, ev };
+}
+
+function render(){
+  // selectors
+  $('gameSel').innerHTML = (D.games || []).map(g => {
+    const d = new Date(g.last || g.created_at);
+    return '<option value="' + esc(g.pin) + '"' + (g.pin === pin ? ' selected' : '') + '>משחק ' + esc(g.pin) + ' · ' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}) + ' · ' + g.players + ' שחקנים</option>';
+  }).join('');
+  $('playerSel').innerHTML = '<option value="all">כל השחקנים</option>' + (D.players || []).map(p => '<option value="' + esc(p.uid) + '"' + (p.uid === who ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
+  const M = model();
+  if (!M.rounds.length) { $('tl').innerHTML = '<p class="empty">עוד אין שאלות במשחק הזה.</p>'; }
+  kpis(M); timeline(M); network(M); path(M); table(M);
+  $('foot').textContent = 'מתעדכן אוטומטית כל 20 שניות · עודכן ' + new Date().toLocaleTimeString('he-IL') + (D.visitors_without_quiz ? ' · עוד ' + D.visitors_without_quiz + ' ביקורים במפה בלי חידון' : '');
+}
+
+function kpis(M){
+  const n = M.sel.length, A = M.ans, R = M.rounds.length;
+  const correct = A.filter(a => { const r = M.rounds.find(x => x.q === a.q); return r && a.a === r.correct; }).length;
+  const conf = A.filter(a => a.confirm != null).map(a => a.confirm);
+  const avg = conf.length ? conf.reduce((s, x) => s + x, 0) / conf.length : null;
+  const ch = A.reduce((s, a) => s + (a.changes || 0), 0);
+  const mapPlayers = new Set(M.ev.map(e => e.player)).size;
+  const ends = M.ev.filter(e => e.type === 'session_end').map(e => e.ms);
+  const mapSec = ends.length ? ends.reduce((s, x) => s + x, 0) / ends.length : null;
+  const clicks = M.ev.filter(e => e.type === 'pin').length;
+  const items = [
+    [n, 'שחקנים'],
+    [R && n ? Math.round(correct / (R * n) * 100) + '%' : '–', 'תשובות נכונות'],
+    [sec(avg) + 's', 'זמן ממוצע עד "בחר"'],
+    [A.length ? (ch / A.length).toFixed(1) : '–', 'החלפות בממוצע לשאלה'],
+    [n ? Math.round(mapPlayers / n * 100) + '%' : '–', 'עברו למפה'],
+    [mapSec != null ? Math.round(mapSec / 1000) + 's' : '–', 'זמן ממוצע במפה'],
+    [clicks, 'לחיצות על חשבונות']
+  ];
+  $('kpis').innerHTML = items.map(i => '<div class="kpi"><b>' + esc(i[0]) + '</b><span>' + i[1] + '</span></div>').join('');
+}
+
+/* ---------- hesitation timeline ---------- */
+function timeline(M){
+  if (!M.rounds.length) return;
+  const lanes = M.sel;
+  const single = lanes.length === 1;
+  const LH = single ? 34 : Math.max(10, Math.min(18, 160 / Math.max(1, lanes.length)));
+  let html = '<div class="axis"><span></span><span class="ticks">' + [0,3,6,9,12,15].map(s => '<span style="left:' + (s / 15 * 100) + '%">' + s + 's</span>').join('') + '</span><span></span></div>';
+  for (const r of M.rounds) {
+    const ra = M.ans.filter(a => a.q === r.q);
+    const okN = ra.filter(a => a.a === r.correct).length;
+    const res = single ? (ra[0] ? (ra[0].a === r.correct ? '<span class="ok">✓ ' + sec(ra[0].confirm) + 's</span>' : '<span class="bad">✗ ' + sec(ra[0].confirm) + 's</span>') : '<span class="muted">לא בחר</span>')
+                       : '<span class="ok">' + okN + '</span><span class="muted">/' + lanes.length + '</span>';
+    html += '<div class="row"><div class="q">' + (r.q + 1) + '. ' + esc(r.question) + '<small>נכון: ' + esc((r.opts || [])[r.correct]) + '</small></div><div class="lanes">';
+    for (const p of lanes) {
+      const pk = M.picks.filter(k => k.q === r.q && k.uid === p.uid).sort((a, b) => a.ms - b.ms);
+      const a = ra.find(x => x.uid === p.uid);
+      html += '<svg height="' + LH + '" data-lane data-q="' + r.q + '" data-u="' + esc(p.uid) + '"><title>' + esc(p.name) + ': ' + esc(pk.map(k => (r.opts || [])[k.a] + ' ' + sec(k.ms) + 's').join(' ← ')) + (a ? ' · בחר ' + sec(a.confirm) + 's' : ' · לא בחר') + '</title></svg>';
+    }
+    html += '</div><div class="res">' + res + '</div></div>';
+  }
+  $('tl').innerHTML = html;
+  drawLanes(M, LH, single);
+}
+function drawLanes(M, LH, single){
+  document.querySelectorAll('#tl svg[data-lane]').forEach(svg => {
+    const W = svg.clientWidth || 600, q = +svg.dataset.q, u = svg.dataset.u;
+    const r = M.rounds.find(x => x.q === q);
+    const pk = M.picks.filter(k => k.q === q && k.uid === u).sort((a, b) => a.ms - b.ms);
+    const a = M.ans.find(x => x.q === q && x.uid === u);
+    const x = ms => Math.max(0, Math.min(1, ms / LIMIT)) * (W - 8) + 4;
+    const y = LH / 2, rad = single ? 11 : Math.max(3, LH / 2 - 2);
+    let s = '<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#6a3cff"/><stop offset=".5" stop-color="#be46ff"/><stop offset="1" stop-color="#ff5fa8"/></linearGradient></defs>';
+    if (pk.length > 1) s += '<polyline fill="none" stroke="rgba(232,235,247,.35)" stroke-width="' + (single ? 2 : 1.2) + '" points="' + pk.map(k => x(k.ms) + ',' + y).join(' ') + '"/>';
+    if (a && a.confirm != null && pk.length) s += '<line x1="' + x(pk[pk.length - 1].ms) + '" x2="' + x(a.confirm) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(232,235,247,.2)" stroke-dasharray="3 3"/>';
+    pk.forEach(k => {
+      const good = k.a === r.correct;
+      s += '<circle cx="' + x(k.ms) + '" cy="' + y + '" r="' + rad + '" ' + (good ? 'fill="url(#gg)"' : 'fill="#0c1124" stroke="#8d95b8" stroke-width="1.5"') + '/>';
+      if (single) s += '<text x="' + x(k.ms) + '" y="' + (y + 4) + '" text-anchor="middle" font-size="11" font-family="Rubik,Heebo,sans-serif" fill="' + (good ? '#fff' : '#e8ebf7') + '">' + LET[k.a] + '</text>';
+    });
+    if (a && a.confirm != null) {
+      const ok = a.a === r.correct;
+      s += '<rect x="' + (x(a.confirm) - 2) + '" y="1" width="4" height="' + (LH - 2) + '" rx="2" fill="' + (ok ? '#4fd1a5' : '#ff6b7f') + '"/>';
+    }
+    svg.innerHTML = s + svg.querySelector('title').outerHTML;
+  });
+}
+
+/* ---------- network ---------- */
+let sim = null;
+function network(M){
+  const svg = d3.select('#netSvg'); svg.selectAll('*').remove();
+  if (sim) sim.stop();
+  const box = $('net'), W = box.clientWidth, H = box.clientHeight;
+  const pins = M.ev.filter(e => e.type === 'pin' && e.account);
+  const cards = M.ev.filter(e => e.type === 'card_view' && e.account);
+  const nodes = new Map(), links = [], seq = [];
+  const usedCats = new Set();
+  for (const p of M.sel) if (M.ev.some(e => e.player === p.uid) || M.ans.some(a => a.uid === p.uid)) nodes.set('p:' + p.uid, { id: 'p:' + p.uid, kind: 'player', name: p.name, r: 30 });
+  for (const e of pins) {
+    const id = 'a:' + e.account;
+    if (!nodes.has(id)) nodes.set(id, { id, kind: 'acct', name: e.name || e.account, u: e.account, cat: e.cat, rank: e.rank, dwell: 0, by: new Set(), clicks: 0 });
+    const n = nodes.get(id); n.clicks++; n.by.add(e.player); usedCats.add(e.cat);
+  }
+  for (const c of cards) { const n = nodes.get('a:' + c.account); if (n) n.dwell += c.dwell || 0; }
+  const pairs = new Map();
+  for (const e of pins) { const k = e.player + '|' + e.account; pairs.set(k, (pairs.get(k) || 0) + 1); }
+  for (const [k, v] of pairs) { const [pl, ac] = k.split('|'); if (nodes.has('p:' + pl)) links.push({ source: 'p:' + pl, target: 'a:' + ac, w: v, kind: 'click' }); }
+  for (const p of M.sel) {
+    const seqP = pins.filter(e => e.player === p.uid);
+    for (let i = 1; i < seqP.length; i++) if (seqP[i - 1].account !== seqP[i].account) seq.push({ source: 'a:' + seqP[i - 1].account, target: 'a:' + seqP[i].account, kind: 'seq', i });
+  }
+  // ghosts: accounts from questions answered wrong and never clicked by that player
+  for (const p of M.sel) {
+    for (const a of M.ans.filter(x => x.uid === p.uid)) {
+      const r = M.rounds.find(x => x.q === a.q); if (!r || a.a === r.correct) continue;
+      for (const u of (r.accounts || []).slice(0, 2)) {
+        if (pins.some(e => e.player === p.uid && e.account === u)) continue;
+        const id = 'g:' + u;
+        if (!nodes.has(id)) nodes.set(id, { id, kind: 'ghost', name: u, u, q: r.q + 1 });
+        if (nodes.has('p:' + p.uid)) links.push({ source: 'p:' + p.uid, target: id, kind: 'ghost' });
+      }
+    }
+  }
+  $('catLegend').innerHTML = [...usedCats].filter(c => c != null).map(c => '<span><i style="background:' + CCOL[c] + '"></i>' + CATS[c] + '</span>').join('') +
+    '<span><i style="border:1.5px dashed #8d95b8;background:transparent"></i>לא נבדק (מהשאלות שטעו בהן)</span>';
+  const N = [...nodes.values()];
+  if (!N.some(n => n.kind === 'acct')) {
+    svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', '#8d95b8').attr('font-size', 16).text('עוד אין לחיצות במפה למשחק הזה.');
+  }
+  const maxD = Math.max(1, ...N.filter(n => n.kind === 'acct').map(n => n.dwell));
+  N.forEach(n => { if (n.kind === 'acct') n.r = 10 + Math.sqrt(n.dwell / maxD) * 24; if (n.kind === 'ghost') n.r = 9; });
+  const defs = svg.append('defs');
+  const lg = defs.append('linearGradient').attr('id', 'pg').attr('x1', 0).attr('x2', 1).attr('y1', 0).attr('y2', 1);
+  lg.append('stop').attr('offset', 0).attr('stop-color', '#6a3cff'); lg.append('stop').attr('offset', .5).attr('stop-color', '#be46ff'); lg.append('stop').attr('offset', 1).attr('stop-color', '#ff5fa8');
+  defs.append('marker').attr('id', 'arw').attr('viewBox', '0 0 10 10').attr('refX', 9).attr('refY', 5).attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto-start-reverse')
+    .append('path').attr('d', 'M0,0 L10,5 L0,10 z').attr('fill', 'rgba(232,235,247,.45)');
+  const g = svg.append('g');
+  const zoom = d3.zoom().scaleExtent([.3, 3]).on('zoom', ev => g.attr('transform', ev.transform));
+  svg.call(zoom);
+  const allLinks = links.concat(seq);
+  const L = g.append('g').selectAll('path').data(allLinks).join('path')
+    .attr('fill', 'none')
+    .attr('stroke', d => d.kind === 'click' ? 'rgba(190,70,255,.45)' : d.kind === 'seq' ? 'rgba(232,235,247,.35)' : 'rgba(141,149,184,.35)')
+    .attr('stroke-width', d => d.kind === 'click' ? 1.5 + d.w : 1.2)
+    .attr('stroke-dasharray', d => d.kind === 'seq' ? '5 4' : d.kind === 'ghost' ? '2 4' : null)
+    .attr('marker-end', d => d.kind === 'seq' ? 'url(#arw)' : null);
+  const G = g.append('g').selectAll('g').data(N).join('g').style('cursor', 'pointer');
+  G.append('circle').attr('r', d => d.r)
+    .attr('fill', d => d.kind === 'player' ? 'url(#pg)' : d.kind === 'ghost' ? 'transparent' : CCOL[d.cat] || '#8d95b8')
+    .attr('fill-opacity', 1)
+    .attr('stroke', d => d.kind === 'ghost' ? '#8d95b8' : d.kind === 'player' ? '#fff' : 'rgba(12,17,36,.9)')
+    .attr('stroke-width', d => d.kind === 'player' ? 2 : 1.5)
+    .attr('stroke-dasharray', d => d.kind === 'ghost' ? '3 3' : null);
+  G.append('text').text(d => d.kind === 'player' ? short(String(d.name).split(' ')[0], 9) : short(d.name, 18))
+    .attr('text-anchor', 'middle').attr('dy', d => d.kind === 'player' ? 4 : d.r + 14)
+    .attr('font-family', 'Rubik,Heebo,sans-serif').attr('font-size', d => d.kind === 'player' ? 12 : 12)
+    .attr('fill', d => d.kind === 'ghost' ? '#8d95b8' : '#e8ebf7').attr('paint-order', 'stroke').attr('stroke', '#0c1124').attr('stroke-width', 3);
+  const tip = $('tip');
+  G.on('mousemove', (ev, d) => {
+    tip.classList.remove('hidden');
+    const rect = box.getBoundingClientRect();
+    tip.style.left = Math.min(rect.width - 250, ev.clientX - rect.left + 14) + 'px'; tip.style.top = (ev.clientY - rect.top + 14) + 'px';
+    tip.innerHTML = d.kind === 'player' ? '<b>' + esc(d.name) + '</b>שחקן' :
+      d.kind === 'ghost' ? '<b>@' + esc(d.u) + '</b>מהשאלה ' + d.q + ', שטעו בה. לא נבדק במפה.' :
+      '<b>' + esc(d.name) + '</b>@' + esc(d.u) + ' · ' + esc(CATS[d.cat] || '') + (d.rank ? ' · מקום ' + d.rank.toLocaleString('he-IL') : '') +
+      '<br>' + d.clicks + ' לחיצות · כרטיס פתוח ' + sec(d.dwell) + ' שנ׳' + (d.by.size > 1 ? ' · ' + d.by.size + ' שחקנים' : '');
+  }).on('mouseleave', () => tip.classList.add('hidden'));
+  G.call(d3.drag().on('start', (ev, d) => { if (!ev.active) sim.alphaTarget(.2).restart(); d.fx = d.x; d.fy = d.y; })
+    .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y; }).on('end', (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+  sim = d3.forceSimulation(N)
+    .force('link', d3.forceLink(allLinks).id(d => d.id).distance(d => d.kind === 'seq' ? 90 : d.kind === 'ghost' ? 150 : 110).strength(d => d.kind === 'seq' ? .25 : .6))
+    .force('charge', d3.forceManyBody().strength(d => d.kind === 'player' ? -500 : -180))
+    .force('collide', d3.forceCollide().radius(d => d.r + 18))
+    .force('x', d3.forceX(W / 2).strength(.05)).force('y', d3.forceY(H / 2).strength(.07))
+    .stop();
+  for (let i = 0; i < 320; i++) sim.tick();
+  const draw = () => {
+      L.attr('d', d => {
+        const sx = d.source.x, sy = d.source.y, tx = d.target.x, ty = d.target.y;
+        if (d.kind !== 'seq') return 'M' + sx + ',' + sy + 'L' + tx + ',' + ty;
+        const dx = tx - sx, dy = ty - sy, len = Math.hypot(dx, dy) || 1, rt = d.target.r + 4;
+        const ex = tx - dx / len * rt, ey = ty - dy / len * rt, mx = (sx + ex) / 2 - dy * .15, my = (sy + ey) / 2 + dx * .15;
+        return 'M' + sx + ',' + sy + 'Q' + mx + ',' + my + ' ' + ex + ',' + ey;
+      });
+      G.attr('transform', d => 'translate(' + d.x + ',' + d.y + ')');
+  };
+  draw();
+  // fit everything into the frame
+  if (N.length) {
+    const x0 = d3.min(N, d => d.x - d.r - 60), x1 = d3.max(N, d => d.x + d.r + 60);
+    const y0 = d3.min(N, d => d.y - d.r - 20), y1 = d3.max(N, d => d.y + d.r + 30);
+    const k = Math.min(1.6, W / (x1 - x0), H / (y1 - y0));
+    svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k));
+  }
+  sim.on('tick', draw);
+}
+const short = (s, n) => { s = String(s || ''); s = s.split('|')[0].trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+/* ---------- map path ---------- */
+function path(M){
+  const single = M.sel.length === 1;
+  $('pathTitle').textContent = single ? 'המסלול במפה, לפי הסדר' : 'החשבונות שנבדקו הכי הרבה';
+  const pins = M.ev.filter(e => e.type === 'pin' && e.account);
+  const dwell = {}; M.ev.filter(e => e.type === 'card_view').forEach(e => dwell[e.player + '|' + e.account + '|' + e.ms] = e.dwell);
+  let rows;
+  if (single) {
+    rows = pins.map(e => {
+      const c = M.ev.find(x => x.type === 'card_view' && x.account === e.account && x.player === e.player && x.ms >= e.ms);
+      return { name: e.name || e.account, cat: e.cat, v: c ? c.dwell : 0, label: sec(c ? c.dwell : null) + 's' };
+    });
+  } else {
+    const agg = new Map();
+    pins.forEach(e => { const a = agg.get(e.account) || { name: e.name || e.account, cat: e.cat, v: 0, who: new Set() }; a.v++; a.who.add(e.player); agg.set(e.account, a); });
+    rows = [...agg.values()].sort((a, b) => b.v - a.v).slice(0, 15).map(a => ({ ...a, label: a.v + ' לחיצות' }));
+  }
+  if (!rows.length) { $('path').innerHTML = '<li class="empty" style="display:block">עוד אין לחיצות במפה.</li>'; return; }
+  const max = Math.max(1, ...rows.map(r => r.v));
+  $('path').innerHTML = rows.map(r => '<li><span>' + esc(short(r.name, 22)) + '</span><span class="bar"><b style="width:' + Math.max(4, r.v / max * 100) + '%;background:' + (CCOL[r.cat] || '#8d95b8') + '"></b></span><span class="s">' + esc(r.label) + '</span></li>').join('');
+}
+
+/* ---------- players table ---------- */
+function table(M){
+  const rows = M.players.map(p => {
+    const A = (D.answers || []).filter(a => a.uid === p.uid);
+    const ok = A.filter(a => { const r = M.rounds.find(x => x.q === a.q); return r && a.a === r.correct; }).length;
+    const conf = A.filter(a => a.confirm != null).map(a => a.confirm);
+    const ev = (D.events || []).filter(e => e.player === p.uid);
+    const end = ev.find(e => e.type === 'session_end');
+    return '<tr' + (p.uid === who ? ' style="background:rgba(190,70,255,.08)"' : '') + '><td>' + esc(p.name) + '</td><td class="n">' + p.score + '</td><td class="n">' + ok + '/' + M.rounds.length + '</td><td class="n">' +
+      sec(conf.length ? conf.reduce((s, x) => s + x, 0) / conf.length : null) + '</td><td class="n">' + A.reduce((s, a) => s + (a.changes || 0), 0) + '</td><td class="n">' +
+      (ev.length ? (end ? Math.round(end.ms / 1000) + 's' : 'כן') : '–') + '</td><td class="n">' + ev.filter(e => e.type === 'pin').length + '</td></tr>';
+  });
+  $('ptable').innerHTML = '<thead><tr><th>שחקן</th><th>ניקוד</th><th>נכונות</th><th>ממוצע לבחירה (שנ׳)</th><th>החלפות</th><th>במפה</th><th>לחיצות</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+}
+
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && render(), 200); });
+start();
+}
+</script>
+</body>
+</html>
