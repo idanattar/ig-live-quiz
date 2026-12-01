@@ -61,7 +61,7 @@ alter table public.rounds add column if not exists accounts text[];  -- החשב
 
 -- זמן תחילת שאלה נקבע בשרת, כדי שהניקוד לפי מהירות יהיה הוגן
 create or replace function public.stamp_question() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   if new.cur->>'state' = 'question'
      and (old.cur->>'state' is distinct from 'question' or old.cur->>'q' is distinct from new.cur->>'q') then
@@ -75,7 +75,7 @@ create trigger games_stamp before update on public.games
 
 -- זמן התשובה תמיד של השרת (אי אפשר לרמות)
 create or replace function public.stamp_answer() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   new.created_at := now();
   return new;
@@ -327,3 +327,10 @@ group by r.pin, r.q, r.question, p.name, a.a, r.correct, a.changes;
 --   from quiz_followup group by was_correct;          -- מי שטעה בודק יותר?
 
 grant select on public.answer_log, public.player_journey, public.quiz_followup to authenticated;
+
+-- ================= דשבורד וסוף משחק =================
+create table if not exists public.dashboard_keys (key text primary key, created_at timestamptz not null default now());
+alter table public.dashboard_keys enable row level security;
+revoke all on public.dashboard_keys from anon, authenticated;
+-- להוספת קוד גישה (לא לשמור בריפו):  insert into public.dashboard_keys(key) values ('<הקוד שלך>');
+-- הפונקציות dashboard(p_key, p_pin), host_network(p_pin) ו־my_summary(p_pin) כבר מותקנות בפרויקט.

@@ -47,6 +47,11 @@
 .podium .nm{font:500 clamp(18px,2vw,28px) "Rubik","Heebo",sans-serif;text-align:center;overflow-wrap:anywhere}
 .podium .sc{color:var(--muted);direction:ltr}
 .actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.net{position:relative;height:clamp(420px,64vh,760px);border-radius:22px;background:radial-gradient(circle at 50% 50%,rgba(106,60,255,.12),transparent 60%),var(--ink2);border:1px solid var(--line);overflow:hidden}
+.net svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;color:var(--muted);font-size:clamp(14px,1.3vw,17px)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-inline-end:6px}
+.ins{font:500 clamp(18px,2vw,26px)/1.3 "Rubik","Heebo",sans-serif;text-align:center;margin:0;text-wrap:balance}
 @media (max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -101,7 +106,16 @@
     <div class="podium" id="podium"></div>
     <ol class="board" id="rest"></ol>
     <p class="center muted" style="margin:0;font-size:clamp(18px,2vw,26px)">ועכשיו שלב 2: בטלפון מחכה לכם המפה. חפשו את מי שהפתיע אתכם.</p>
-    <div class="actions"><button class="btn ghost" id="again">משחק חדש</button></div>
+    <div class="actions"><button class="btn" id="toNet">למפת הקשרים של הכיתה</button><button class="btn ghost" id="again">משחק חדש</button></div>
+  </section>
+
+  <section id="s-net" class="hidden" style="display:grid;gap:16px">
+    <h2 class="center" style="font-size:clamp(30px,3.6vw,52px)">מפת הקשרים של הכיתה</h2>
+    <p class="ins" id="classIns"></p>
+    <p class="center muted" style="margin:0" id="netLive">מחכים שהשחקנים יתחילו ללחוץ במפה…</p>
+    <div class="net" id="cnet"><svg id="cnetSvg" aria-label="מפת קשרים של הכיתה"></svg></div>
+    <div class="legend" id="clegend"></div>
+    <div class="actions"><button class="btn ghost" id="again2">משחק חדש</button></div>
   </section>
 
 </main>
@@ -109,6 +123,8 @@
 <script src="config.js"></script>
 <script src="questions.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="netmap.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -117,7 +133,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n >= 1e6 ? (n/1e6 >= 100 ? Math.round(n/1e6) : (n/1e6).toFixed(1).replace(/\.0$/,'')) + 'M' : Math.round(n/1e3) + 'K';
 const val = (t, v) => t.pct ? v + '%' : t.cnt ? v + ' חשבונות' : fmt(v);
-const SCREENS = ['s-load','s-lobby','s-q','s-board','s-end'];
+const SCREENS = ['s-load','s-lobby','s-q','s-board','s-end','s-net'];
 const LET = ['א', 'ב', 'ג', 'ד'];
 const show = id => SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
 
@@ -268,15 +284,34 @@ async function end(){
   await setCur({ state: 'end', total: Q.length });
 }
 
+let netTimer = null;
+async function classNet(){
+  phase = 'net'; show('s-net');
+  const go = async () => {
+    const { data, error } = await sb.rpc('host_network', { p_pin: pin });
+    if (error || !data) { $('netLive').textContent = 'לא הצלחתי לטעון את המפה: ' + (error ? error.message : ''); return; }
+    const explorers = new Set((data.events || []).map(e => e.player)).size;
+    $('classIns').textContent = IGNet.classInsight(data);
+    $('netLive').textContent = explorers ? explorers + ' מתוך ' + (data.players || []).length + ' שחקנים בדקו את המפה · מתעדכן חי' : 'מחכים שהשחקנים יתחילו ללחוץ במפה…';
+    IGNet.draw($('cnet'), $('cnetSvg'), null, { sel: data.players || [], ev: data.events || [], ans: data.answers || [], rounds: data.rounds || [] },
+      { legend: $('clegend'), ghosts: false, fontScale: 1.25, empty: 'עוד אין לחיצות במפה. השחקנים בדרך…' });
+  };
+  await go();
+  clearInterval(netTimer); netTimer = setInterval(go, 6000);
+}
+
 function advance(){
   if (phase === 'lobby') { if (players.size) ask(0); }
   else if (phase === 'question') reveal();
   else if (phase === 'reveal') { qi < Q.length - 1 ? ask(qi + 1) : end(); }
+  else if (phase === 'end') classNet();
 }
 $('start').onclick = advance;
 $('next').onclick = advance;
 $('next2').onclick = advance;
 $('again').onclick = () => location.reload();
+$('again2').onclick = () => location.reload();
+$('toNet').onclick = () => classNet();
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft') { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); advance(); }

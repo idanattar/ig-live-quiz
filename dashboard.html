@@ -120,6 +120,7 @@ td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="netmap.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -252,115 +253,8 @@ function drawLanes(M, LH, single){
   });
 }
 
-/* ---------- network ---------- */
-let sim = null;
-function network(M){
-  const svg = d3.select('#netSvg'); svg.selectAll('*').remove();
-  if (sim) sim.stop();
-  const box = $('net'), W = box.clientWidth, H = box.clientHeight;
-  const pins = M.ev.filter(e => e.type === 'pin' && e.account);
-  const cards = M.ev.filter(e => e.type === 'card_view' && e.account);
-  const nodes = new Map(), links = [], seq = [];
-  const usedCats = new Set();
-  for (const p of M.sel) if (M.ev.some(e => e.player === p.uid) || M.ans.some(a => a.uid === p.uid)) nodes.set('p:' + p.uid, { id: 'p:' + p.uid, kind: 'player', name: p.name, r: 30 });
-  for (const e of pins) {
-    const id = 'a:' + e.account;
-    if (!nodes.has(id)) nodes.set(id, { id, kind: 'acct', name: e.name || e.account, u: e.account, cat: e.cat, rank: e.rank, dwell: 0, by: new Set(), clicks: 0 });
-    const n = nodes.get(id); n.clicks++; n.by.add(e.player); usedCats.add(e.cat);
-  }
-  for (const c of cards) { const n = nodes.get('a:' + c.account); if (n) n.dwell += c.dwell || 0; }
-  const pairs = new Map();
-  for (const e of pins) { const k = e.player + '|' + e.account; pairs.set(k, (pairs.get(k) || 0) + 1); }
-  for (const [k, v] of pairs) { const [pl, ac] = k.split('|'); if (nodes.has('p:' + pl)) links.push({ source: 'p:' + pl, target: 'a:' + ac, w: v, kind: 'click' }); }
-  for (const p of M.sel) {
-    const seqP = pins.filter(e => e.player === p.uid);
-    for (let i = 1; i < seqP.length; i++) if (seqP[i - 1].account !== seqP[i].account) seq.push({ source: 'a:' + seqP[i - 1].account, target: 'a:' + seqP[i].account, kind: 'seq', i });
-  }
-  // ghosts: accounts from questions answered wrong and never clicked by that player
-  for (const p of M.sel) {
-    for (const a of M.ans.filter(x => x.uid === p.uid)) {
-      const r = M.rounds.find(x => x.q === a.q); if (!r || a.a === r.correct) continue;
-      for (const u of (r.accounts || []).slice(0, 2)) {
-        if (pins.some(e => e.player === p.uid && e.account === u)) continue;
-        const id = 'g:' + u;
-        if (!nodes.has(id)) nodes.set(id, { id, kind: 'ghost', name: u, u, q: r.q + 1 });
-        if (nodes.has('p:' + p.uid)) links.push({ source: 'p:' + p.uid, target: id, kind: 'ghost' });
-      }
-    }
-  }
-  $('catLegend').innerHTML = [...usedCats].filter(c => c != null).map(c => '<span><i style="background:' + CCOL[c] + '"></i>' + CATS[c] + '</span>').join('') +
-    '<span><i style="border:1.5px dashed #8d95b8;background:transparent"></i>לא נבדק (מהשאלות שטעו בהן)</span>';
-  const N = [...nodes.values()];
-  if (!N.some(n => n.kind === 'acct')) {
-    svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', '#8d95b8').attr('font-size', 16).text('עוד אין לחיצות במפה למשחק הזה.');
-  }
-  const maxD = Math.max(1, ...N.filter(n => n.kind === 'acct').map(n => n.dwell));
-  N.forEach(n => { if (n.kind === 'acct') n.r = 10 + Math.sqrt(n.dwell / maxD) * 24; if (n.kind === 'ghost') n.r = 9; });
-  const defs = svg.append('defs');
-  const lg = defs.append('linearGradient').attr('id', 'pg').attr('x1', 0).attr('x2', 1).attr('y1', 0).attr('y2', 1);
-  lg.append('stop').attr('offset', 0).attr('stop-color', '#6a3cff'); lg.append('stop').attr('offset', .5).attr('stop-color', '#be46ff'); lg.append('stop').attr('offset', 1).attr('stop-color', '#ff5fa8');
-  defs.append('marker').attr('id', 'arw').attr('viewBox', '0 0 10 10').attr('refX', 9).attr('refY', 5).attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto-start-reverse')
-    .append('path').attr('d', 'M0,0 L10,5 L0,10 z').attr('fill', 'rgba(232,235,247,.45)');
-  const g = svg.append('g');
-  const zoom = d3.zoom().scaleExtent([.3, 3]).on('zoom', ev => g.attr('transform', ev.transform));
-  svg.call(zoom);
-  const allLinks = links.concat(seq);
-  const L = g.append('g').selectAll('path').data(allLinks).join('path')
-    .attr('fill', 'none')
-    .attr('stroke', d => d.kind === 'click' ? 'rgba(190,70,255,.45)' : d.kind === 'seq' ? 'rgba(232,235,247,.35)' : 'rgba(141,149,184,.35)')
-    .attr('stroke-width', d => d.kind === 'click' ? 1.5 + d.w : 1.2)
-    .attr('stroke-dasharray', d => d.kind === 'seq' ? '5 4' : d.kind === 'ghost' ? '2 4' : null)
-    .attr('marker-end', d => d.kind === 'seq' ? 'url(#arw)' : null);
-  const G = g.append('g').selectAll('g').data(N).join('g').style('cursor', 'pointer');
-  G.append('circle').attr('r', d => d.r)
-    .attr('fill', d => d.kind === 'player' ? 'url(#pg)' : d.kind === 'ghost' ? 'transparent' : CCOL[d.cat] || '#8d95b8')
-    .attr('fill-opacity', 1)
-    .attr('stroke', d => d.kind === 'ghost' ? '#8d95b8' : d.kind === 'player' ? '#fff' : 'rgba(12,17,36,.9)')
-    .attr('stroke-width', d => d.kind === 'player' ? 2 : 1.5)
-    .attr('stroke-dasharray', d => d.kind === 'ghost' ? '3 3' : null);
-  G.append('text').text(d => d.kind === 'player' ? short(String(d.name).split(' ')[0], 9) : short(d.name, 18))
-    .attr('text-anchor', 'middle').attr('dy', d => d.kind === 'player' ? 4 : d.r + 14)
-    .attr('font-family', 'Rubik,Heebo,sans-serif').attr('font-size', d => d.kind === 'player' ? 12 : 12)
-    .attr('fill', d => d.kind === 'ghost' ? '#8d95b8' : '#e8ebf7').attr('paint-order', 'stroke').attr('stroke', '#0c1124').attr('stroke-width', 3);
-  const tip = $('tip');
-  G.on('mousemove', (ev, d) => {
-    tip.classList.remove('hidden');
-    const rect = box.getBoundingClientRect();
-    tip.style.left = Math.min(rect.width - 250, ev.clientX - rect.left + 14) + 'px'; tip.style.top = (ev.clientY - rect.top + 14) + 'px';
-    tip.innerHTML = d.kind === 'player' ? '<b>' + esc(d.name) + '</b>שחקן' :
-      d.kind === 'ghost' ? '<b>@' + esc(d.u) + '</b>מהשאלה ' + d.q + ', שטעו בה. לא נבדק במפה.' :
-      '<b>' + esc(d.name) + '</b>@' + esc(d.u) + ' · ' + esc(CATS[d.cat] || '') + (d.rank ? ' · מקום ' + d.rank.toLocaleString('he-IL') : '') +
-      '<br>' + d.clicks + ' לחיצות · כרטיס פתוח ' + sec(d.dwell) + ' שנ׳' + (d.by.size > 1 ? ' · ' + d.by.size + ' שחקנים' : '');
-  }).on('mouseleave', () => tip.classList.add('hidden'));
-  G.call(d3.drag().on('start', (ev, d) => { if (!ev.active) sim.alphaTarget(.2).restart(); d.fx = d.x; d.fy = d.y; })
-    .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y; }).on('end', (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
-  sim = d3.forceSimulation(N)
-    .force('link', d3.forceLink(allLinks).id(d => d.id).distance(d => d.kind === 'seq' ? 90 : d.kind === 'ghost' ? 150 : 110).strength(d => d.kind === 'seq' ? .25 : .6))
-    .force('charge', d3.forceManyBody().strength(d => d.kind === 'player' ? -500 : -180))
-    .force('collide', d3.forceCollide().radius(d => d.r + 18))
-    .force('x', d3.forceX(W / 2).strength(.05)).force('y', d3.forceY(H / 2).strength(.07))
-    .stop();
-  for (let i = 0; i < 320; i++) sim.tick();
-  const draw = () => {
-      L.attr('d', d => {
-        const sx = d.source.x, sy = d.source.y, tx = d.target.x, ty = d.target.y;
-        if (d.kind !== 'seq') return 'M' + sx + ',' + sy + 'L' + tx + ',' + ty;
-        const dx = tx - sx, dy = ty - sy, len = Math.hypot(dx, dy) || 1, rt = d.target.r + 4;
-        const ex = tx - dx / len * rt, ey = ty - dy / len * rt, mx = (sx + ex) / 2 - dy * .15, my = (sy + ey) / 2 + dx * .15;
-        return 'M' + sx + ',' + sy + 'Q' + mx + ',' + my + ' ' + ex + ',' + ey;
-      });
-      G.attr('transform', d => 'translate(' + d.x + ',' + d.y + ')');
-  };
-  draw();
-  // fit everything into the frame
-  if (N.length) {
-    const x0 = d3.min(N, d => d.x - d.r - 60), x1 = d3.max(N, d => d.x + d.r + 60);
-    const y0 = d3.min(N, d => d.y - d.r - 20), y1 = d3.max(N, d => d.y + d.r + 30);
-    const k = Math.min(1.6, W / (x1 - x0), H / (y1 - y0));
-    svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k));
-  }
-  sim.on('tick', draw);
-}
+/* ---------- network (netmap.js) ---------- */
+function network(M){ IGNet.draw($('net'), $('netSvg'), $('tip'), M, { legend: $('catLegend'), empty: 'עוד אין לחיצות במפה למשחק הזה.' }); }
 const short = (s, n) => { s = String(s || ''); s = s.split('|')[0].trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 /* ---------- map path ---------- */

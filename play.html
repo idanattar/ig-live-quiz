@@ -31,6 +31,16 @@
 .stat div{display:grid;justify-items:center}
 .stat b{font:700 30px "Rubik",sans-serif;direction:ltr}
 .stat span{color:var(--muted);font-size:14px}
+.insl{display:grid;gap:10px;width:100%;text-align:right;margin-top:6px}
+.insl h3{font:500 18px "Rubik","Heebo",sans-serif;margin:4px 0 0;text-align:center}
+.icard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.icard b{grid-row:span 2;font:700 22px "Rubik",sans-serif;direction:ltr;min-width:2.6em;text-align:center;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.icard strong{font:500 16px "Rubik","Heebo",sans-serif}
+.icard span{color:var(--muted);font-size:14px;line-height:1.4}
+.pnet{position:relative;height:min(62vh,460px);width:100%;border-radius:18px;background:radial-gradient(circle at 50% 50%,rgba(106,60,255,.12),transparent 60%),var(--ink2);border:1px solid var(--line);overflow:hidden}
+.pnet svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-inline-end:5px}
 .pulse{width:64px;height:64px;border-radius:50%;margin:0 auto;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3));animation:pl 1.4s ease-in-out infinite}
 @keyframes pl{50%{transform:scale(.7);opacity:.5}}
 </style>
@@ -67,18 +77,30 @@
     <h2 class="big" id="resTitle"></h2>
     <p class="pts" id="resPts"></p>
     <div class="stat"><div><b id="resScore">0</b><span>נקודות</span></div><div><b id="resRank">–</b><span>מקום</span></div></div>
+    <div class="insl hidden" id="insl"></div>
     <a class="btn hidden" id="toMap" style="display:inline-grid;place-items:center;text-decoration:none;margin-top:8px">שלב 2: עכשיו גלה את המפה</a>
+  </section>
+
+  <section class="screen center hidden" id="p-sum">
+    <h1 class="big">מה השתלם לך</h1>
+    <p class="muted" id="sumSub" style="margin:0"></p>
+    <div class="insl" id="sumIns"></div>
+    <h3 style="font:500 20px 'Rubik','Heebo',sans-serif;margin:10px 0 0">המפה שלך</h3>
+    <p class="muted" style="margin:-8px 0 0;font-size:14px">על מי לחצת, לפי הסדר. עיגולים שקופים: חשבונות מהשאלות שטעית בהן ולא בדקת.</p>
+    <div class="pnet" id="pnet"><svg id="pnetSvg" aria-label="המפה שלי"></svg></div>
+    <div class="legend" id="plegend"></div>
   </section>
 
 </main>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="netmap.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SC = ['p-join','p-wait','p-q','p-res'];
+const SC = ['p-join','p-wait','p-q','p-res','p-sum'];
 const show = id => SC.forEach(s => $(s).classList.toggle('hidden', s !== id));
 let sb, pin, uid, myName = '', chan, cur = null, mine = {}, tick = null;
 
@@ -148,6 +170,11 @@ async function onCur(c){
     $('toMap').href = 'map.html?pin=' + encodeURIComponent(pin) + '&player=' + encodeURIComponent(uid);
     $('toMap').classList.remove('hidden');
     clearInterval(tick); show('p-res');
+    try {
+      const { data } = await sb.rpc('my_summary', { p_pin: pin });
+      const ins = data ? IGNet.insights(uid, data).filter(x => !/במפה/.test(x.d)) : [];
+      if (ins.length) { $('insl').innerHTML = '<h3>מה השתלם לך</h3>' + insHtml(ins); $('insl').classList.remove('hidden'); }
+    } catch (e) {}
   }
 }
 
@@ -200,9 +227,38 @@ $('confirm').addEventListener('click', async () => {
   wait('נעול!', 'מחכים לשאר השחקנים…');
 });
 
+function insHtml(list){ return list.map(x => '<div class="icard"><b>' + esc(x.v) + '</b><strong>' + esc(x.t) + '</strong><span>' + esc(x.d) + '</span></div>').join(''); }
+
+// סיכום אחרי המפה: play.html?pin=1234&summary=1
+function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function summary(){
+  show('p-sum');
+  $('sumSub').textContent = 'מכין את הסיכום…';
+  sb = sb || window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('sumSub').textContent = 'לא מצאתי את המשחק שלך בטלפון הזה.'; return; }
+  uid = session.user.id; pin = urlPin;
+  const go = async () => {
+    const { data, error } = await sb.rpc('my_summary', { p_pin: pin });
+    if (error || !data) { $('sumSub').textContent = 'לא הצלחתי לטעון את הסיכום.'; return; }
+    const me = (data.players || []).find(p => p.uid === uid) || {};
+    const rank = (data.players || []).findIndex(p => p.uid === uid) + 1;
+    const okN = (data.answers || []).filter(a => a.uid === uid).filter(a => { const r = (data.rounds || []).find(x => x.q === a.q); return r && a.a === r.correct; }).length;
+    $('sumSub').textContent = (me.name || '') + ' · ' + (me.score || 0) + ' נקודות · מקום ' + rank + ' · ' + okN + '/' + (data.rounds || []).length + ' נכונות';
+    $('sumIns').innerHTML = insHtml(IGNet.insights(uid, data));
+    if (!window.d3) { try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js'); } catch (e) { return; } }
+    IGNet.draw($('pnet'), $('pnetSvg'), null, { sel: [{ uid, name: me.name || 'אני' }], ev: data.events || [], ans: data.answers || [], rounds: data.rounds || [] },
+      { legend: $('plegend'), empty: 'לא נרשמו לחיצות במפה.' });
+  };
+  await go();
+  setTimeout(go, 2500);   // אירועים אחרונים מהמפה מגיעים באיחור קטן
+}
+if (urlPin && new URLSearchParams(location.search).get('summary') === '1') summary().catch(() => { $('sumSub').textContent = 'לא הצלחתי לטעון את הסיכום.'; });
+
 async function result(c){
   clearInterval(tick);
   $('toMap').classList.add('hidden');
+  $('insl').classList.add('hidden');
   const r = await rank();
   const last = mine.last || {};
   const fresh = last.q === c.q;
