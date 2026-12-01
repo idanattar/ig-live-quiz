@@ -16,14 +16,14 @@
 .bar b{color:var(--text);font-variant-numeric:tabular-nums}
 .qtext{font:500 clamp(20px,5.6vw,26px)/1.25 "Rubik","Heebo",sans-serif;margin:0;text-wrap:balance;text-align:center}
 .answers{display:grid;gap:12px}
-.ans{border:0;border-radius:18px;min-height:72px;padding:12px 18px;display:flex;align-items:center;gap:14px;text-align:right;cursor:pointer;
-  font:500 19px/1.25 "Rubik","Heebo",sans-serif;color:#fff;transition:transform .1s,opacity .3s}
-.ans:active{transform:scale(.97)}
+.ans{min-height:70px;padding:12px 16px;cursor:pointer;font:500 18px/1.25 "Rubik","Heebo",sans-serif}
+.ans:active{transform:scale(.98)}
 .ans:disabled{cursor:default}
-.ans.dim{opacity:.25}
-.ans.sel{box-shadow:0 0 0 4px #fff,0 0 22px rgba(255,255,255,.35);transform:scale(1.02)}
-.answers.picking .ans:not(.sel){opacity:.55}
-.confirm{width:100%;min-height:60px;font-size:20px}
+.answers.picking .ans:not(.sel){opacity:.6}
+.answers.locked .ans:not(.sel){opacity:.25}
+.hint2{color:var(--muted);font-size:14px;text-align:center;margin:0;min-height:1.4em}
+.confirm{width:100%;min-height:60px;font-size:20px;transition:opacity .25s,transform .25s}
+.confirm:disabled{opacity:0;transform:translateY(8px);pointer-events:none}
 .result{font:700 clamp(64px,22vw,110px)/1 "Rubik",sans-serif;margin:0}
 .result.ok{color:var(--ok)}.result.bad{color:var(--bad)}
 .pts{font:700 clamp(30px,9vw,44px) "Rubik",sans-serif;direction:ltr;margin:0}
@@ -58,7 +58,8 @@
     <div class="bar"><span id="qnum"></span><span><b id="left"></b> שניות</span></div>
     <p class="qtext" id="qtext"></p>
     <div class="answers" id="answers"></div>
-    <button class="btn confirm" id="confirm" disabled>אישור</button>
+    <p class="hint2" id="hint2">לחץ על תשובה כדי לסמן. אפשר להחליף.</p>
+    <button class="btn confirm" id="confirm" disabled>בחר תשובה</button>
   </section>
 
   <section class="screen center hidden" id="p-res">
@@ -157,10 +158,11 @@ function question(c){
   sel = -1; firstMs = null; lastMs = null; changes = 0; t0 = performance.now();
   $('qnum').textContent = 'שאלה ' + (c.q + 1) + ' מתוך ' + c.total;
   $('qtext').textContent = c.text;
-  $('answers').classList.remove('picking');
+  $('answers').classList.remove('picking', 'locked');
   $('answers').innerHTML = (c.opts || []).map((o, k) =>
-    '<button class="ans k' + k + '" data-k="' + k + '"><span class="shape s' + k + '"></span><span>' + esc(o) + '</span></button>').join('');
-  $('confirm').disabled = true; $('confirm').textContent = 'סמן תשובה';
+    '<button class="opt ans" data-k="' + k + '"><span class="ring">' + ['א','ב','ג','ד'][k] + '</span><span>' + esc(o) + '</span></button>').join('');
+  $('confirm').disabled = true;
+  $('hint2').textContent = 'לחץ על תשובה כדי לסמן. אפשר להחליף.';
   let left = c.limit || 15; $('left').textContent = left;
   clearInterval(tick);
   tick = setInterval(() => {
@@ -180,7 +182,8 @@ $('answers').addEventListener('click', e => {
   sel = k; lastMs = ms;
   $('answers').classList.add('picking');
   $('answers').querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x === b));
-  $('confirm').disabled = false; $('confirm').textContent = 'אישור';
+  $('confirm').disabled = false;
+  $('hint2').textContent = 'עדיין לא נבחר. אפשר להחליף, או ללחוץ "בחר תשובה".';
   sb.from('picks').insert({ pin, q: cur.q, a: k, ms }).then(() => {}, () => {});
 });
 
@@ -190,6 +193,7 @@ $('confirm').addEventListener('click', async () => {
   const q = cur.q, confirmMs = now();
   answeredQ = q; clearInterval(tick);
   $('confirm').disabled = true;
+  $('answers').classList.add('locked');
   $('answers').querySelectorAll('.ans').forEach(x => x.disabled = true);
   const { error } = await sb.from('answers').insert({ pin, q, a: sel, first_pick_ms: firstMs, last_pick_ms: lastMs, confirm_ms: confirmMs, changes });
   if (error && error.code !== '23505') { wait('הזמן נגמר', 'התשובה לא נקלטה.'); return; }

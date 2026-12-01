@@ -23,18 +23,16 @@
 .count{font:700 clamp(40px,5vw,72px)/1 "Rubik",sans-serif}
 .qtext{font-size:clamp(30px,4.2vw,60px);text-align:center}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,18px)}
-.tile{border-radius:18px;padding:clamp(14px,2vw,26px);min-height:clamp(90px,13vh,150px);display:grid;gap:10px;align-content:center;
-  font:500 clamp(20px,2.4vw,34px)/1.2 "Rubik","Heebo",sans-serif;color:#fff;transition:opacity .4s,filter .4s}
-.tile .row{display:flex;align-items:center;gap:14px}
-.tile .row .t{flex:1}
-.tile .n{font-size:.8em;opacity:.9;white-space:nowrap}
-.tile .bar{height:12px;border-radius:999px;background:rgba(0,0,0,.25);overflow:hidden;display:none}
-.tile .bar b{display:block;height:100%;width:0;background:rgba(255,255,255,.9);border-radius:inherit;transition:width 1s cubic-bezier(.2,.8,.2,1)}
-.k2 .bar b{background:#1a1405}
-.tile .v{font-size:.72em;direction:ltr;white-space:nowrap;display:none}
-.reveal .tile .bar,.reveal .tile .v{display:block}
-.reveal .tile.no{opacity:.32;filter:saturate(.4)}
-.reveal .tile.yes{box-shadow:0 0 0 4px #fff}
+.opt{padding:clamp(14px,1.8vw,24px) clamp(16px,2vw,28px);min-height:clamp(96px,14vh,160px);font:500 clamp(20px,2.3vw,32px)/1.2 "Rubik","Heebo",sans-serif}
+.opt .ring{font-size:clamp(18px,1.9vw,26px)}
+.opt .who{display:block;font:400 .55em "Heebo",sans-serif;color:var(--muted);margin-top:6px;min-height:1.4em}
+.bub{width:clamp(70px,8vw,120px);aspect-ratio:1;display:grid;place-items:center;position:relative}
+.bub i{position:absolute;inset:0;margin:auto;width:0;height:0;border-radius:50%;border:2px solid var(--line);transition:width 1.1s cubic-bezier(.2,.8,.2,1),height 1.1s cubic-bezier(.2,.8,.2,1)}
+.bub b{position:relative;font:500 clamp(14px,1.3vw,18px) "Rubik",sans-serif;direction:ltr;white-space:nowrap;opacity:0;transition:opacity .4s .6s}
+.reveal .bub b{opacity:1}
+.reveal .opt.yes .bub i{border:0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),linear-gradient(45deg,var(--g1),var(--g2),var(--g3))}
+.reveal .opt.no{opacity:.45}
+.reveal .opt.yes{border-color:var(--g3);box-shadow:0 0 0 1px var(--g3),0 0 40px rgba(255,95,168,.35)}
 .timer{font:700 clamp(40px,5vw,72px)/1 "Rubik",sans-serif;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
 .fact{font-size:clamp(18px,1.9vw,26px);border-inline-start:4px solid var(--g3);padding:10px 18px;background:rgba(255,255,255,.04);border-radius:12px;margin:0}
 .fact b{color:#fff}
@@ -120,6 +118,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const fmt = n => n >= 1e6 ? (n/1e6 >= 100 ? Math.round(n/1e6) : (n/1e6).toFixed(1).replace(/\.0$/,'')) + 'M' : Math.round(n/1e3) + 'K';
 const val = (t, v) => t.pct ? v + '%' : t.cnt ? v + ' חשבונות' : fmt(v);
 const SCREENS = ['s-load','s-lobby','s-q','s-board','s-end'];
+const LET = ['א', 'ב', 'ג', 'ד'];
 const show = id => SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
 
 let sb, pin, chan, phase = 'lobby', qi = -1, startedAt = 0, startedIso = null, revealed = false, tick = null;
@@ -191,8 +190,8 @@ async function ask(i){
   $('s-q').classList.remove('reveal');
   $('next').textContent = 'סיימו את הזמן';
   $('tiles').innerHTML = t.o.map((o, k) =>
-    '<div class="tile k' + k + '"><div class="row"><span class="shape s' + k + '"></span><span class="t">' + esc(o[0]) + '</span>' +
-    '<span class="n" data-n></span></div><div class="bar"><b></b></div><div class="v"></div></div>').join('');
+    '<div class="opt"><span class="ring">' + LET[k] + '</span><span><span class="t">' + esc(o[0]) + '</span><span class="who" data-n></span></span>' +
+    '<span class="bub"><i></i><b></b></span></div>').join('');
   show('s-q');
   const row = await setCur({ state: 'question', q: i, total: Q.length, text: t.q, opts: t.o.map(o => o[0]), limit: LIMIT });
   startedIso = row && row.started_at || null;
@@ -205,7 +204,7 @@ async function ask(i){
 async function reveal(){
   if (revealed) return; revealed = true; phase = 'reveal'; clearInterval(tick);
   $('timer').textContent = '';
-  $('next').textContent = 'טבלת המובילים';
+  $('next').textContent = qi < Q.length - 1 ? 'השאלה הבאה' : 'לתוצאות';
   const t = Q[qi];
   const { data: ans } = await sb.from('answers').select('uid,a,created_at').eq('pin', pin).eq('q', qi);
   const list = ans || [];
@@ -230,13 +229,15 @@ async function reveal(){
 
   const max = Math.max(...t.o.map(o => o[1] || 0));
   $('s-q').classList.add('reveal');
-  $('tiles').querySelectorAll('.tile').forEach((el, k) => {
+  $('tiles').querySelectorAll('.opt').forEach((el, k) => {
     el.classList.add(k === t.a ? 'yes' : 'no');
-    el.querySelector('[data-n]').textContent = dist[k] + ' בחרו';
-    el.querySelector('.v').textContent = t.o[k][1] != null ? val(t, t.o[k][1]) : '';
-    if (t.o[k][1] == null) el.querySelector('.bar').style.visibility = 'hidden';
-    const b = el.querySelector('.bar b');
-    requestAnimationFrame(() => requestAnimationFrame(() => { b.style.width = (t.o[k][1] ? t.o[k][1] / max * 100 : 0) + '%'; }));
+    el.querySelector('[data-n]').textContent = dist[k] ? 'בחרו: ' + dist[k] : 'אף אחד לא בחר';
+    const v = t.o[k][1], bub = el.querySelector('.bub');
+    if (v == null) { bub.style.visibility = 'hidden'; return; }
+    bub.querySelector('b').textContent = val(t, v);
+    const d = Math.max(10, Math.sqrt(v / max) * 100);   // שטח העיגול פרופורציונלי לערך
+    const i = bub.querySelector('i');
+    requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = i.style.height = d + '%'; }));
   });
   $('fact').innerHTML = t.f; $('fact').classList.remove('hidden');
 }
@@ -270,8 +271,7 @@ async function end(){
 function advance(){
   if (phase === 'lobby') { if (players.size) ask(0); }
   else if (phase === 'question') reveal();
-  else if (phase === 'reveal') board();
-  else if (phase === 'board') { qi < Q.length - 1 ? ask(qi + 1) : end(); }
+  else if (phase === 'reveal') { qi < Q.length - 1 ? ask(qi + 1) : end(); }
 }
 $('start').onclick = advance;
 $('next').onclick = advance;
