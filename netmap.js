@@ -180,5 +180,105 @@
     return 'כשהחלפתם תשובה צדקתם ב־' + rc + '%. כשנשארתם עם הסימון הראשון: ' + rs + '%.';
   }
 
-  window.IGNet = { draw, insights, classInsight, CATS, CCOL, esc, sec };
+
+  /* סטטיסטיקות כיתה: אותן מספרים לכולם. names=true רק במסך המנחה (פרסים עם שמות). */
+  function classStats(D, opts) {
+    opts = opts || {};
+    const rounds = D.rounds || [], A = D.answers || [], P = D.picks || [], players = D.players || [];
+    const R = q => rounds.find(x => x.q === q);
+    const ok = a => { const r = R(a.q); return !!r && a.a === r.correct; };
+    const opt = (q, a) => ((R(q) || {}).opts || [])[a] || '';
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const out = [];
+    if (!A.length || !rounds.length) return out;
+    // קשה / קלה
+    const perQ = rounds.map(r => { const ra = A.filter(a => a.q === r.q); return { r, n: ra.length, c: ra.filter(ok).length, ch: ra.length ? ra.reduce((s, a) => s + (a.changes || 0), 0) / ra.length : 0 }; }).filter(x => x.n);
+    const byRate = perQ.slice().sort((a, b) => a.c / a.n - b.c / b.n);
+    const hard = byRate[0], easy = byRate[byRate.length - 1];
+    out.push({ v: pct(hard.c, hard.n) + '%', t: 'השאלה הכי קשה', d: 'שאלה ' + (hard.r.q + 1) + ': ' + hard.r.question + ' רק ' + hard.c + ' מתוך ' + hard.n + ' צדקו. התשובה: ' + opt(hard.r.q, hard.r.correct) + '.' });
+    if (easy !== hard && easy.c / easy.n > hard.c / hard.n) out.push({ v: pct(easy.c, easy.n) + '%', t: 'השאלה הכי קלה', d: 'שאלה ' + (easy.r.q + 1) + ': ' + easy.r.question });
+    // מלכודת: התשובה השגויה שהכי הרבה בחרו
+    const wrong = new Map();
+    A.filter(a => !ok(a)).forEach(a => { const k = a.q + ':' + a.a; wrong.set(k, (wrong.get(k) || 0) + 1); });
+    if (wrong.size) {
+      const [k, n] = [...wrong].sort((a, b) => b[1] - a[1])[0]; const [q, a] = k.split(':').map(Number);
+      const tot = A.filter(x => x.q === q).length;
+      out.push({ v: pct(n, tot) + '%', t: 'המלכודת הגדולה: ' + opt(q, a), d: 'בשאלה ' + (q + 1) + ', ' + n + ' מתוך ' + tot + ' בחרו בה. הנכונה: ' + opt(q, R(q).correct) + '.' });
+    }
+    // סימנו ועזבו
+    const left = new Map();
+    for (const a of A) {
+      const mine = new Set(P.filter(k => k.uid === a.uid && k.q === a.q && k.a !== a.a).map(k => k.a));
+      mine.forEach(o => { const key = a.q + ':' + o; left.set(key, (left.get(key) || 0) + 1); });
+    }
+    if (left.size) {
+      const [k, n] = [...left].sort((a, b) => b[1] - a[1])[0]; const [q, o] = k.split(':').map(Number);
+      const right = R(q) && R(q).correct === o;
+      out.push({ v: n, t: 'סימנו ועזבו: ' + opt(q, o), d: 'בשאלה ' + (q + 1) + ', ' + n + (n === 1 ? ' שחקן סימן' : ' שחקנים סימנו') + ' את התשובה הזו ועזבו. ' + (right ? 'והיא הייתה הנכונה!' : 'וטוב שעזבו, היא לא הייתה נכונה.') });
+    }
+    // השאלה שהכי התלבטו בה
+    const hes = perQ.slice().sort((a, b) => b.ch - a.ch)[0];
+    if (hes && hes.ch > 0) out.push({ v: hes.ch.toFixed(1), t: 'השאלה שהכי התלבטו בה', d: 'שאלה ' + (hes.r.q + 1) + ': ' + hes.r.question + ' בממוצע ' + hes.ch.toFixed(1) + ' החלפות לשחקן.' });
+    // האם כדאי להתלבט
+    const ch = A.filter(a => a.changes > 0), st = A.filter(a => !(a.changes > 0));
+    if (ch.length && st.length) {
+      const rc = pct(ch.filter(ok).length, ch.length), rs = pct(st.filter(ok).length, st.length);
+      out.push({ v: (rc >= rs ? rc : rs) + '%', t: rc > rs ? 'בכיתה הזו, להתלבט השתלם' : rc < rs ? 'בכיתה הזו, האינטואיציה ניצחה' : 'להתלבט או לא: תיקו', d: 'כשהחלפתם תשובה צדקתם ב־' + rc + '%. כשנשארתם עם הסימון הראשון: ' + rs + '%.' });
+    }
+    // הצלות ועזיבות
+    let saved = 0, lost = 0;
+    for (const a of A) {
+      const first = P.filter(k => k.uid === a.uid && k.q === a.q).sort((x, y) => x.ms - y.ms)[0]; const r = R(a.q);
+      if (!first || !r) continue;
+      if (first.a !== r.correct && a.a === r.correct) saved++;
+      if (first.a === r.correct && a.a !== r.correct) lost++;
+    }
+    if (saved || lost) out.push({ v: saved + ' / ' + lost, t: 'הצלתם ' + saved + ', עזבתם ' + lost, d: saved + ' פעמים מישהו התחיל בטעות ותיקן. ' + lost + ' פעמים מישהו סימן נכון והחליף לטעות.' });
+    // המפה
+    const pins = (D.events || []).filter(e => e.type === 'pin' && e.account);
+    const explorers = new Set(pins.map(e => e.player));
+    if (explorers.size) {
+      const cnt = new Map(); pins.forEach(e => { const c = cnt.get(e.account) || { n: 0, name: e.name || e.account, who: new Set() }; c.n++; c.who.add(e.player); cnt.set(e.account, c); });
+      const top = [...cnt.values()].sort((a, b) => b.who.size - a.who.size || b.n - a.n)[0];
+      let curious = 0;
+      explorers.forEach(uid => {
+        const wrongAcc = new Set(A.filter(a => a.uid === uid && !ok(a)).flatMap(a => (R(a.q) || {}).accounts || []));
+        if (pins.some(e => e.player === uid && wrongAcc.has(e.account))) curious++;
+      });
+      out.push({ v: explorers.size + '/' + players.length, t: 'בדקו את המפה', d: 'הכי נבדק: ' + short(top.name, 30) + ' (' + top.who.size + (top.who.size === 1 ? ' שחקן' : ' שחקנים') + '). ' + curious + ' מתוך ' + explorers.size + ' חזרו לבדוק חשבון מהשאלות שטעו בהן.' });
+    }
+    // פרסים עם שמות (רק למנחה)
+    if (opts.names) {
+      const per = players.map(p => {
+        const pa = A.filter(a => a.uid === p.uid), cf = pa.filter(a => a.confirm != null);
+        return { name: p.name, avg: cf.length ? cf.reduce((s, a) => s + a.confirm, 0) / cf.length : Infinity, ch: pa.reduce((s, a) => s + (a.changes || 0), 0), map: pins.filter(e => e.player === p.uid).length };
+      }).filter(x => x.name);
+      if (per.length > 1) {
+        const fast = per.slice().sort((a, b) => a.avg - b.avg)[0], hesP = per.slice().sort((a, b) => b.ch - a.ch)[0], expl = per.slice().sort((a, b) => b.map - a.map)[0];
+        if (isFinite(fast.avg)) out.push({ v: sec(fast.avg) + 's', t: 'הכי מהיר: ' + fast.name, d: 'זמן ממוצע עד "בחר תשובה".' });
+        if (hesP.ch) out.push({ v: hesP.ch, t: 'הכי מתלבט: ' + hesP.name, d: 'החלפות סימון בכל המשחק.' });
+        if (expl.map) out.push({ v: expl.map, t: 'החוקר: ' + expl.name, d: 'לחיצות על חשבונות במפה.' });
+      }
+    }
+    return out;
+  }
+
+  /* אתה מול הכיתה */
+  function youVsClass(uid, D) {
+    const rounds = D.rounds || [], A = D.answers || [], players = (D.players || []).filter(p => A.some(a => a.uid === p.uid));
+    if (players.length < 2) return [];
+    const ok = a => { const r = rounds.find(x => x.q === a.q); return !!r && a.a === r.correct; };
+    const pins = (D.events || []).filter(e => e.type === 'pin');
+    const m = u => { const pa = A.filter(a => a.uid === u), cf = pa.filter(a => a.confirm != null);
+      return { c: pa.filter(ok).length, t: cf.length ? cf.reduce((s, a) => s + a.confirm, 0) / cf.length : null, ch: pa.reduce((s, a) => s + (a.changes || 0), 0), map: pins.filter(e => e.player === u).length }; };
+    const me = m(uid), all = players.map(p => m(p.uid)), avg = k => { const v = all.map(x => x[k]).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+    return [
+      { label: 'תשובות נכונות', you: me.c, cls: avg('c').toFixed(1) },
+      { label: 'זמן ממוצע לבחירה', you: sec(me.t) + 's', cls: sec(avg('t')) + 's' },
+      { label: 'החלפות סימון', you: me.ch, cls: avg('ch').toFixed(1) },
+      { label: 'לחיצות במפה', you: me.map, cls: avg('map').toFixed(1) }
+    ];
+  }
+
+  window.IGNet = { draw, insights, classInsight, classStats, youVsClass, CATS, CCOL, esc, sec };
 })();

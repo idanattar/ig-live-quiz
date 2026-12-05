@@ -31,6 +31,24 @@ body.full .scroller{visibility:hidden}
 .legend2{position:absolute;bottom:26px;inset-inline:0;display:none;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--muted);padding:0 10px;pointer-events:none}
 body.full .legend2{display:flex}
 .legend2 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px}
+.bts{position:absolute;bottom:6px;left:10px;z-index:2;font:500 12.5px "Rubik","Heebo",sans-serif;color:var(--text);background:rgba(20,26,51,.92);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 12px;cursor:pointer}
+.bts:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(6,9,20,.7);display:none}
+.sheet.on{display:block}
+.sheet .pane{position:absolute;inset:auto 0 0 0;max-height:92%;overflow-y:auto;background:var(--ink2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px max(24px,env(safe-area-inset-bottom))}
+.sheet .bar2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.sheet h2{font:700 22px "Rubik","Heebo",sans-serif;margin:0}
+.sheet .x{font:500 15px "Rubik","Heebo",sans-serif;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}
+.sheet .dash{display:inline-flex;align-items:center;min-height:44px;color:#ff8fd0;text-decoration:none;font-size:14px}
+@media (min-width:920px){.sheet .pane{inset:0 auto 0 0;width:min(620px,100%);max-height:none;border-radius:0;border-top:0;border-inline-start:1px solid var(--line)}}
+.choice .card{border-color:var(--g2)}
+.choices{display:grid;gap:8px;width:100%}
+.choices button{font:inherit;text-align:right;color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;display:grid;gap:2px;min-height:56px}
+.choices button b{font:500 16px "Rubik","Heebo",sans-serif}
+.choices button span{color:var(--muted);font-size:13px}
+.choices button[aria-pressed="true"]{border-color:var(--g2);box-shadow:0 0 0 1px var(--g2)}
+.choices button:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.tag.cat{border-color:#f3b860;color:#f3b860}.tag.size{border-color:#e8ebf7;color:#e8ebf7}
 .exp{position:absolute;top:8px;inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 20px);display:none;align-items:center;gap:8px;font-size:12.5px;color:var(--mint);background:rgba(20,26,51,.92);border:1px solid var(--mint);border-radius:999px;padding:4px 6px 4px 12px}
 .exp.on{display:flex}
 .exp button{font:inherit;font-size:12.5px;color:#0c1124;background:var(--mint);border:0;border-radius:999px;min-height:30px;padding:0 12px;cursor:pointer}
@@ -57,6 +75,9 @@ body.full .legend2{display:flex}
 .orbw{width:118px;height:118px;display:grid;place-items:center;position:relative;cursor:pointer}
 .orb{border-radius:50%;display:grid;place-items:center;box-shadow:0 0 40px -10px var(--c)}
 .orb svg{width:var(--is);height:var(--is)}
+.orb{position:relative;overflow:hidden}
+.orb .av{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:50%;object-fit:cover;background:var(--ink2)}
+.near button img{width:20px;height:20px;border-radius:50%;object-fit:cover;margin-inline-end:6px;vertical-align:-5px}
 .burst{position:absolute;inset:0;margin:auto;width:84px;height:84px;opacity:0;pointer-events:none}
 .burst.go{animation:burst .8s ease forwards}
 @keyframes burst{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.4)}}
@@ -129,11 +150,13 @@ body.full .legend2{display:flex}
   </div>
   <button class="all" id="allBtn" type="button" aria-pressed="false">גלה הכל</button>
 </header>
-<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div></div>
+<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div></div>
 <main class="scroller" id="feed" aria-label="פיד"></main>
 <div class="loading" id="loading">טוען…</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="pane"><div class="bar2"><h2 id="sheetT">מאחורי הקלעים</h2><button class="x" id="sheetX" type="button">סגור</button></div><div id="sheetBody"></div><a class="dash" href="dashboard.html#feed">כל הריצות של כולם, בדשבורד ←</a></div></div>
 
 <script src="config.js"></script>
+<script src="feedviz.js"></script>
 <script>
 {
 const CATS = ['מוזיקה','קולנוע וטלוויזיה','ספורט','מותגים וחברות','אופנה ויופי','אנשי ציבור','מדיה','יוצרי תוכן','אחר'];
@@ -169,6 +192,19 @@ const SCOPE = new URLSearchParams(location.search).get('scope') === 'il' ? 'il' 
 $('scI').setAttribute('aria-current', String(SCOPE === 'il')); $('scW').setAttribute('aria-current', String(SCOPE === 'world'));
 const rankTxt = a => SCOPE === 'il' ? 'מקום ' + ilRank.get(a.u) + ' בישראל' : 'מקום ' + a.r.toLocaleString('he-IL');
 
+/* ---------- profile pictures (optional) ----------
+   avatars.json: { "username": "https://…" } or { "username": { "src": "…" } }   avatars.csv: username,src
+   Only https URLs or files under avatars/ are used. Missing or broken → the category icon stays. */
+const AV = new Map();
+const okSrc = v => typeof v === 'string' && (/^https:\/\/[^\s"'<>]+$/.test(v) || /^(\.\/)?avatars\/[\w.\-\/]+\.(png|jpe?g|webp|gif|avif)$/i.test(v));
+function addAv(u, v) { const src = v && typeof v === 'object' ? v.src || v.url || v.profile_picture_url : v; if (u && okSrc(src)) AV.set(String(u).toLowerCase().replace(/^@/, ''), src); }
+async function loadAvatars() {
+  try { const r = await fetch('avatars.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); for (const [u, v] of Object.entries(j || {})) addAv(u, v); } } catch (e) {}
+  try { const r = await fetch('avatars.csv', { cache: 'no-store' }); if (r.ok) { const t = await r.text(); t.split(/\r?\n/).slice(1).forEach(line => { const [u, src] = line.split(','); addAv((u || '').trim(), (src || '').trim()); }); } } catch (e) {}
+}
+const avImg = (a, cls) => { const src = AV.get(a.u.toLowerCase()); return src ? '<img class="' + cls + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(src) + '">' : ''; };
+function wireAv(root) { root.querySelectorAll('img.av, .near img').forEach(img => img.addEventListener('error', () => { log('feed_avatar_error', { src: img.getAttribute('src').slice(0, 120) }); img.remove(); }, { once: true })); }
+
 /* ---------- data + geometry ---------- */
 let ACC = [], N = 0, MAXF = 1, ilRank = new Map(), byCat = [], REG = new Map();
 const tierOf = f => Math.max(4, Math.min(8, Math.floor(Math.log10(Math.max(f, 1)))));
@@ -186,6 +222,27 @@ const aff = { cat: {}, geo: {}, tier: {}, kind: {} }, liked = { cat: {}, geo: {}
 const seen = new Set(), history = [], revealed = new Set();
 let mode = 'rank', rankPtr = 0, posts = 0, summaryShown = false, explored = false;
 let explore = null;   // { x, y, k, label, r }: scrolling around a point the user chose
+let steer = 'algo', lastAdded = null, choiceAt = 0, anchor = null;   // anchor: the account you were on when you chose   // steer: algo | cat | size (the user's choice of how to continue)
+const STEER = {
+  algo: { t: 'שהאלגוריתם יחליט', d: 'הוא ימשיך ללמוד ממה שאתה עוצר עליו ומסמן בלב.' },
+  cat:  { t: 'לפי תחום', d: 'להישאר באותו תחום, מהקרוב ביותר במפה.' },
+  size: { t: 'לפי כמות עוקבים', d: 'לקפוץ בין תחומים, אבל להישאר באותו גודל.' }
+};
+/* cat: same category as the anchor, nearest to it on the map, growing outwards.
+   size: any category, follower count closest to the anchor's; avoid repeating the previous post's category. */
+function steerNext() {
+  const a0 = anchor; if (!a0 || steer === 'algo') return null;
+  let best = null, bs = Infinity;
+  if (steer === 'cat') {
+    const [x0, y0] = wpos(a0);
+    for (const a of byCat[a0.k]) { if (seen.has(a.u)) continue; const [x, y] = wpos(a), d = (x - x0) ** 2 + (y - y0) ** 2; if (d < bs) { bs = d; best = a; } }
+  } else {
+    const l0 = Math.log10(Math.max(a0.f, 1e4)), pk = lastAdded ? lastAdded.k : -1, near = [];
+    for (const a of ACC) { if (seen.has(a.u)) continue; near.push([Math.abs(Math.log10(Math.max(a.f, 1e4)) - l0) + (a.k === pk ? .04 : 0), a]); }
+    near.sort((p, q) => p[0] - q[0]); const top = near.slice(0, 3); best = top.length ? top[(Math.random() * top.length) | 0][1] : null;
+  }
+  return best;
+}
 function learn(a, dwell, like) {
   let s = Math.max(-.6, Math.min(1.2, (dwell - 1200) / 2500)); if (dwell < 700) s -= .6; if (like) s += 2;
   const add = (m, k, w) => m[k] = (m[k] || 0) + s * w;
@@ -224,8 +281,8 @@ function reason(a) {
 }
 
 /* ---------- tracking ---------- */
-const T0 = performance.now(); let sid; try { sid = sessionStorage.getItem('igf-sid'); } catch (e) {}
-if (!sid) { sid = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); try { sessionStorage.setItem('igf-sid', sid); } catch (e) {} }
+const T0 = performance.now();
+const sid = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);   // one id per run (every load or world/Israel switch)
 const trackOn = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(window.SUPABASE_URL || '') && !/YOUR-/.test(window.SUPABASE_KEY || '');
 let Q = [];
 function log(type, d) { Q.push({ session: sid, type, account: (d && d.u) || null, detail: d || {}, ms: Math.round(performance.now() - T0) }); if (Q.length >= 15) flush(); }
@@ -284,9 +341,11 @@ function dropAhead() {
     else if (sys === 'discover' || sys === 'takeover') { io.unobserve(el); el.remove(); if (sys === 'takeover') mode = 'rank'; }
     el = nx;
   }
+  const posts_ = [...feed.children].filter(x => x._a); lastAdded = posts_.length ? posts_[posts_.length - 1]._a : null;
 }
 function nextAccount() {
   if (explore) { const a = aroundNext(); if (a) { explore.n++; return a; } }
+  if (mode !== 'rank' && steer !== 'algo') { const a = steerNext(); if (a) return a; }
   if (mode === 'rank') { while (rankPtr < ACC.length && seen.has(ACC[rankPtr].u)) rankPtr++; return ACC[rankPtr++]; }
   return recommend();
 }
@@ -299,7 +358,7 @@ function caption(a, prev) {
   return parts.join(' · ');
 }
 function makePost(a, pmode, rsn) {
-  seen.add(a.u); posts++;
+  seen.add(a.u); posts++; lastAdded = a;
   const prev = history.length ? history[history.length - 1].a : null;
   const d = 34 + Math.sqrt(a.f / MAXF) * 84, col = CCOL[a.k];
   const near = neighbours(a, 3);
@@ -307,15 +366,16 @@ function makePost(a, pmode, rsn) {
   el.className = 'post'; el.dataset.mode = pmode; el.dataset.reason = rsn;
   el.innerHTML =
     '<div class="card">' +
-      '<span class="tag ' + ({ rank: '', fy: 'fy', self: 'self', break: 'out' })[pmode] + '"></span>' +
-      '<div class="head"><div class="orbw"><span class="orb" style="width:' + d + 'px;height:' + d + 'px;--is:' + Math.round(d * .42) + 'px;--c:' + col + ';background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),' + col + '">' + iconSvg(a.k) + '</span>' +
+      '<span class="tag ' + ({ rank: '', fy: 'fy', self: 'self', break: 'out', cat: 'cat', size: 'size' })[pmode] + '"></span>' +
+      '<div class="head"><div class="orbw"><span class="orb" style="width:' + d + 'px;height:' + d + 'px;--is:' + Math.round(d * .42) + 'px;--c:' + col + ';background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),' + col + '">' + iconSvg(a.k) + avImg(a, 'av') + '</span>' +
         '<svg class="burst" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>' +
         '<div class="info"><p class="name"></p><p class="who"></p><p class="meta"><span class="f">' + fmt(a.f) + '</span> עוקבים · ' + rankTxt(a) + (SCOPE === 'il' ? ' · ' + a.r.toLocaleString('he-IL') + ' בעולם' : '') + '</p></div></div>' +
       '<p class="cap">' + caption(a, prev) + '</p>' +
-      (near.length ? '<div class="near"><span>לידו במפה:</span>' + near.map((b, i) => '<button type="button" data-i="' + i + '"><i style="background:' + CCOL[b.k] + '"></i></button>').join('') + '</div>' : '') +
+      (near.length ? '<div class="near"><span>לידו במפה:</span>' + near.map((b, i) => '<button type="button" data-i="' + i + '">' + (AV.has(b.u.toLowerCase()) ? avImg(b, 'nav') : '<i style="background:' + CCOL[b.k] + '"></i>') + '</button>').join('') + '</div>' : '') +
       '<div class="acts"><a class="prof-link" target="_blank" rel="noopener">לפרופיל באינסטגרם ↗</a><button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>' +
     '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑ · לחיצה כפולה = לב</div>' : '');
   el.querySelector('.tag').textContent = rsn;
+  wireAv(el);
   el.querySelector('.name').textContent = a.n;
   el.querySelector('.who').textContent = whoLine(a);
   el.querySelectorAll('.near button').forEach((b, i) => { b.append(short(near[i].n, 18)); b.onclick = () => jump(near[i], 'neighbour', 'בחרת: שכן של ' + short(a.n, 22) + ' במפה'); });
@@ -345,8 +405,13 @@ function makePost(a, pmode, rsn) {
 }
 function addPost() {
   const a = nextAccount(); if (!a) return;
-  const ex = explore;
-  const el = makePost(a, ex ? 'self' : mode, ex ? 'סביב ' + ex.label + ' · ' + CATS[ex.k] : mode === 'rank' ? 'לפי הדירוג · ' + rankTxt(a) : reason(a));
+  const ex = explore, st = !ex && mode !== 'rank' && steer !== 'algo' ? steer : null;
+  const prevA = lastAdded;
+  const el = makePost(a, ex ? 'self' : st ? st : mode,
+    ex ? 'סביב ' + ex.label + ' · ' + CATS[ex.k]
+    : st === 'cat' ? 'לפי תחום שבחרת · ' + CATS[a.k] + ' · ליד ' + short(anchor.n, 16)
+    : st === 'size' ? 'לפי עוקבים שבחרת · סביב ' + fmt(anchor.f) + ' (כמו ' + short(anchor.n, 14) + ')'
+    : mode === 'rank' ? 'לפי הדירוג · ' + rankTxt(a) : reason(a));
   feed.appendChild(el); io.observe(el);
 }
 /* you choose: insert right after the current post and go there */
@@ -376,6 +441,21 @@ function sysCard(kind, extra) {
   const el = document.createElement('section'); el.className = 'post sys' + (kind === 'discover' ? ' disc' : ''); el.dataset.sys = kind;
   if (kind === 'takeover') el.innerHTML = '<div class="card"><span class="tag fy">האלגוריתם</span><h2>עד עכשיו ראית את העולם לפי הדירוג.</h2><p>מכאן אני מחליט מה תראה, לפי מה שאתה עוצר עליו, מסמן בלב או מדלג עליו.</p><p><b>אבל המפה שלמעלה שלך.</b> לחיצה על נקודה במפה, או על שם ב"לידו במפה", והפיד יגלול סביבה, באותו תחום, מהקרוב לרחוק.</p></div>';
   else if (kind === 'discover') { if (!extra) return; el.innerHTML = '<div class="card"><span class="tag">גילית</span><h2></h2><p></p>' + (extra.go ? '<button class="btn mint" type="button">קח אותי לשם</button>' : '') + '</div>'; el.querySelector('h2').textContent = extra.t; el.querySelector('p').innerHTML = extra.d; if (extra.go) el.querySelector('.btn').onclick = () => { log('feed_discover_go', { kind: extra.kind }); jump(extra.go(), 'discover', 'בחרת: מהגילוי "' + short(extra.t, 26) + '"'); }; log('feed_discover', { kind: extra.kind }); }
+  else if (kind === 'choice') {
+    el.classList.add('choice');
+    el.innerHTML = '<div class="card"><span class="tag fy">אתה מחליט</span><h2>איך להמשיך לגלול?</h2><p>' + (choiceAt ? 'אפשר להישאר, או לשנות כיוון.' : 'אפשר להשאיר לאלגוריתם, או לבחור כיוון בעצמך.') + '</p><div class="choices">' +
+      Object.entries(STEER).map(([k, v]) => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === steer && !explore) + '"><b>' + v.t + (k === steer && !explore ? ' (עכשיו)' : '') + '</b><span>' + v.d + '</span></button>').join('') + '</div></div>';
+    choiceAt = posts;
+    el.querySelectorAll('.choices button').forEach(b => b.onclick = () => {
+      const prev = steer; steer = b.dataset.k;
+      anchor = history.length ? history[history.length - 1].a : lastAdded;
+      el.querySelectorAll('.choices button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      log('feed_choice', { steer, prev, pos: history.length, explore: !!explore });
+      if (explore) endExplore('choice');
+      if (current === el) { dropAhead(); more(); }
+      const nx = el.nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
   else if (kind === 'summary') el.innerHTML = summaryHtml();
   else if (kind === 'hearts') el.innerHTML = heartsHtml();
   feed.appendChild(el); io.observe(el);
@@ -422,7 +502,7 @@ function closeCurrent() {
   if (!current || current._done || !current._a) { current = null; return; }
   const dwell = performance.now() - currentAt, a = current._a;
   current._done = true;
-  history.push({ a, mode: current.dataset.mode, dwell, like: current._like });
+  history.push({ a, mode: current.dataset.mode, dwell, like: current._like, reason: current.dataset.reason });
   learn(a, dwell, current._like);
   log('feed_view', { u: a.u, name: a.n, cat: a.k, country: a.c, rank: a.r, region: regOf(a), dwell_ms: Math.round(dwell), like: current._like, mode: current.dataset.mode, reason: current.dataset.reason, pos: history.length });
   current = null;
@@ -439,6 +519,7 @@ const io = new IntersectionObserver(entries => {
 function more() {
   for (let i = 0; i < 2; i++) {
     if (posts >= RANKED && mode === 'rank' && !explore) { sysCard('takeover'); mode = 'fy'; continue; }
+    if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (choiceAt ? choiceAt + 8 : RANKED + 3)) { sysCard('choice'); continue; }
     if (posts >= SUMMARY_AT && !summaryShown) { summaryShown = true; sysCard('summary'); sysCard('hearts'); i++; continue; }
     if (mode !== 'rank' && posts > RANKED && (posts - RANKED) % DISC_EVERY === 0 && feed.lastElementChild && !feed.lastElementChild.dataset.sys) { const d = discovery(); if (d) { sysCard('discover', d); continue; } }
     addPost();
@@ -481,6 +562,19 @@ function setFull(on) {
   requestAnimationFrame(sizeMap);
 }
 $('allBtn').onclick = () => setFull(!showAll);
+function openSheet() {
+  const views = history.map(h => ({ name: h.a.n, u: h.a.u, cat: h.a.k, country: h.a.c, rank: h.a.r, mode: h.mode, dwell: h.dwell, like: h.like, reason: h.reason }));
+  const extra = '<h3>מה שהאלגוריתם שומר עליך</h3><p class="fv-sub">הניקוד שהוא נותן לכל דבר, לפי העצירות והלבבות שלך. ככה הוא מחליט מה תראה.</p>' +
+    '<div class="fv-bars">' + Object.entries(aff.cat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => '<div><span>' + CATS[k] + '</span><span class="b"><i style="width:' + Math.max(2, Math.min(100, v * 12)) + '%;background:' + (v >= 0 ? CCOL[k] : '#4a5070') + '"></i></span><span class="v">' + v.toFixed(1) + '</span></div>').join('') + '</div>' +
+    '<p class="fv-sub" style="margin-top:4px">איך אתה מנווט עכשיו: <b style="color:#e8ebf7">' + (explore ? 'סביב נקודה שבחרת במפה' : STEER[steer].t) + '</b> · אזורים שגילית: <b style="color:#e8ebf7">' + revealed.size + '/' + REG.size + '</b></p>';
+  $('sheetBody').innerHTML = views.length ? FeedViz.runHtml(views, { extra }) : '<p style="color:#8d95b8">עוד אין מה להראות. גלול כמה פוסטים וחזור.</p>';
+  $('sheet').classList.add('on'); $('sheetX').focus();
+  log('feed_bts', { posts: views.length });
+}
+$('btsBtn').onclick = openSheet;
+$('sheetX').onclick = () => $('sheet').classList.remove('on');
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.remove('on'); });
 function makeBase() {   // dots of every account, drawn once at high resolution in unit-wheel space
   const B = 1400, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
   g.fillStyle = 'rgba(160,168,205,.5)';
@@ -583,7 +677,7 @@ function profile() {
   const tiers = {}; b.forEach(h => { const t = tierOf(h.a.f); tiers[t] = (tiers[t] || 0) + 1; });
   const topTier = Object.entries(tiers).sort((p, q) => q[1] - p[1])[0];
   return { n, cats: Object.entries(cats).sort((p, q) => q[1] - p[1]), il: il / n, topGeo: topGeo && topGeo[0], topTier: topTier && +topTier[0],
-    self: history.filter(h => h.mode === 'self').length, algo: history.filter(h => h.mode === 'fy' || h.mode === 'break').length, likes: history.filter(h => h.like).length };
+    self: history.filter(h => h.mode === 'self' || h.mode === 'cat' || h.mode === 'size').length, algo: history.filter(h => h.mode === 'fy' || h.mode === 'break').length, likes: history.filter(h => h.like).length };
 }
 function summaryHtml() {
   const P = profile(), top = P.cats[0];
@@ -606,7 +700,7 @@ function wireSummary(el) {
   const P = profile();
   log('feed_summary', { posts: history.length, top_cat: P.cats[0] ? CATS[P.cats[0][0]] : null, il: Math.round(P.il * 100), regions: revealed.size, self: P.self, algo: P.algo, likes: P.likes, diversity: Math.round(diversity() * 100) });
   paintSmall(el.querySelector('[data-w=algo]'), h => h.mode === 'fy' || h.mode === 'break');
-  paintSmall(el.querySelector('[data-w=self]'), h => h.mode === 'self');
+  paintSmall(el.querySelector('[data-w=self]'), h => h.mode === 'self' || h.mode === 'cat' || h.mode === 'size');
   el.querySelector('[data-act="break"]').onclick = () => { mode = 'break'; log('feed_break', {}); go(el); };
   el.querySelector('[data-act="stay"]').onclick = () => { log('feed_stay', {}); go(el); };
 }
@@ -658,7 +752,7 @@ async function drawHearts(el) {
 }
 
 /* ---------- start ---------- */
-fetch('accounts.json').then(r => r.json()).then(rows => {
+Promise.all([fetch('accounts.json').then(r => r.json()), loadAvatars()]).then(([rows]) => {
   ACC = rows.map(r => ({ u: r[0], n: r[1], f: r[2], r: r[3], k: r[4], c: r[5], p: r[6] }));
   let i = 0; for (const a of ACC) if (a.c === 'IL') ilRank.set(a.u, ++i);
   if (SCOPE === 'il') ACC = ACC.filter(a => a.c === 'IL');
@@ -668,7 +762,7 @@ fetch('accounts.json').then(r => r.json()).then(rows => {
   $('loading').remove();
   $('legend2').innerHTML = CATS.map((c, k) => '<span><i style="background:' + CCOL[k] + '"></i>' + c + ' ' + byCat[k].length.toLocaleString('he-IL') + '</span>').join('');
   sizeMap(); addEventListener('resize', sizeMap);
-  log('feed_start', { w: innerWidth, h: innerHeight, touch: matchMedia('(hover: none)').matches, regions: REG.size, scope: SCOPE });
+  log('feed_start', { w: innerWidth, h: innerHeight, touch: matchMedia('(hover: none)').matches, regions: REG.size, scope: SCOPE, avatars: AV.size });
   addPost(); addPost(); updateMeters();
 }).catch(() => { $('loading').textContent = 'לא הצלחתי לטעון את הנתונים.'; });
 addEventListener('keydown', e => {

@@ -333,4 +333,4 @@ create table if not exists public.dashboard_keys (key text primary key, created_
 alter table public.dashboard_keys enable row level security;
 revoke all on public.dashboard_keys from anon, authenticated;
 -- להוספת קוד גישה (לא לשמור בריפו):  insert into public.dashboard_keys(key) values ('<הקוד שלך>');
--- הפונקציות dashboard(p_key, p_pin), host_network(p_pin) ו־my_summary(p_pin) כבר מותקנות בפרויקט.
+-- הפונקציות dashboard(p_key, p_pin), feed_runs(p_key, p_limit), host_network(p_pin) ו־my_summary(p_pin) כבר מותקנות בפרויקט.

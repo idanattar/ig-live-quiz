@@ -54,6 +54,12 @@ th{color:var(--muted);font-weight:500;font-size:13px}
 td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
 #gate{max-width:420px;margin:12vh auto 0;display:grid;gap:12px;text-align:center}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--ink2);border:1px solid var(--line);justify-self:start}
+.tabs button{font:500 16px "Rubik","Heebo",sans-serif;color:var(--muted);background:none;border:0;border-radius:999px;min-height:44px;padding:0 20px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:#fff;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3))}
+.tabs button:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+#ftable tr.sel{background:rgba(190,70,255,.1)}
+#ftable button{font:inherit;color:#ff8fd0;background:none;border:0;cursor:pointer;padding:6px 0;min-height:36px;text-align:right}
 .empty{color:var(--muted);text-align:center;padding:24px}
 @media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.tl .axis,.tl .row{grid-template-columns:minmax(0,1fr) 3.6em}.tl .q{grid-column:1/-1}.tl .axis>span:first-child{display:none}}
 </style>
@@ -82,6 +88,29 @@ td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
       </div>
     </div>
 
+    <nav class="tabs" role="tablist" aria-label="מה להציג">
+      <button type="button" role="tab" data-t="quiz" aria-selected="true">חידון ומפה</button>
+      <button type="button" role="tab" data-t="feed" aria-selected="false">הפיד</button>
+    </nav>
+
+    <div id="feedTab" class="hidden" style="display:grid;gap:22px">
+      <div class="kpis" id="fkpis"></div>
+      <section class="panel">
+        <h2>עקומות הבועה של כולם</h2>
+        <p class="sub">כל קו הוא ריצה אחת בפיד: כמה מגוון היה מה שראו, פוסט אחרי פוסט. הריצה שנבחרה מודגשת, והנקודות שלה צבועות לפי מי בחר את הפוסט.</p>
+        <div id="fcurves"></div>
+      </section>
+      <section class="panel">
+        <h2>כל הריצות</h2>
+        <div style="overflow-x:auto"><table id="ftable"></table></div>
+      </section>
+      <section class="panel">
+        <h2 id="frunT">ריצה</h2>
+        <div id="frun"></div>
+      </section>
+    </div>
+
+    <div id="quizTab" style="display:grid;gap:22px">
     <div class="kpis" id="kpis"></div>
 
     <section class="panel">
@@ -113,6 +142,7 @@ td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
         <div style="overflow-x:auto"><table id="ptable"></table></div>
       </section>
     </div>
+    </div>
 
     <p class="muted center" style="margin:0;font-size:13px" id="foot"></p>
   </div>
@@ -121,6 +151,7 @@ td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="netmap.js"></script>
+<script src="feedviz.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -152,13 +183,67 @@ async function start(){
   if (!KEY) return gate();
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
   try { await load(); } catch (e) { return gate(/bad key/.test(e.message || '') ? 'קוד שגוי.' : 'שגיאה: ' + e.message); }
-  clearInterval(timer); timer = setInterval(() => load().catch(() => {}), 20000);
+  setTab(tab);
+  clearInterval(timer); timer = setInterval(() => (tab === 'feed' ? feedLoad() : load()).catch(() => {}), 20000);
 }
 $('gate').addEventListener('submit', e => { e.preventDefault(); const k = $('keyIn').value.trim(); if (!k) return; setKey(k); KEY = k; history.replaceState(null, '', location.pathname); start(); });
-$('refresh').onclick = () => load().catch(e => alertFoot(e.message));
+$('refresh').onclick = () => (tab === 'feed' ? feedLoad() : load()).catch(e => alertFoot(e.message));
 $('gameSel').onchange = () => { pin = $('gameSel').value; who = 'all'; load().catch(e => alertFoot(e.message)); };
 $('playerSel').onchange = () => { who = $('playerSel').value; render(); };
 function alertFoot(m){ $('foot').textContent = 'שגיאה: ' + m; }
+
+/* ---------- tabs ---------- */
+let tab = /feed/.test(location.hash) ? 'feed' : 'quiz', FR = [], fsel = null;
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  $('quizTab').classList.toggle('hidden', t !== 'quiz'); $('feedTab').classList.toggle('hidden', t !== 'feed');
+  $('gameSel').style.display = $('playerSel').style.display = t === 'quiz' ? '' : 'none';
+  $('subtitle').textContent = t === 'quiz' ? 'כל לחיצה, כל התלבטות, וכל מי שבדקו במפה אחר כך.' : 'כל ריצה בפיד: מה ראו, כמה זמן עצרו, ומי בחר כל פוסט, האלגוריתם או המשתמש.';
+  try { history.replaceState(null, '', location.pathname + (t === 'feed' ? '#feed' : '')); } catch (e) {}
+  if (t === 'feed') feedLoad().catch(e => alertFoot(e.message)); else if (D) render();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+
+/* ---------- feed tab ---------- */
+async function feedLoad(){
+  const { data, error } = await sb.rpc('feed_runs', { p_key: KEY, p_limit: 60 });
+  if (error) throw error;
+  FR = (data || []).map(r => ({ ...r, views: r.views || [] }));
+  if (!fsel || !FR.some(r => r.session === fsel)) fsel = FR.length ? FR[0].session : null;
+  renderFeed();
+}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function renderFeed(){
+  if (!FR.length) { $('fkpis').innerHTML = ''; $('fcurves').innerHTML = '<p class="empty">עוד אין ריצות בפיד.</p>'; $('ftable').innerHTML = ''; $('frun').innerHTML = ''; return; }
+  const S = FR.map(r => ({ r, st: FeedViz.stats(r.views) }));
+  const avg = f => S.reduce((s, x) => s + f(x), 0) / S.length;
+  const used = f => pct(S.filter(f).length, S.length);
+  const kp = [
+    [FR.length, 'ריצות'],
+    [Math.round(avg(x => x.st.n)), 'פוסטים בממוצע לריצה'],
+    [avg(x => x.st.avg).toFixed(1) + 's', 'עצירה ממוצעת על פוסט'],
+    [Math.round(avg(x => x.st.n ? x.st.you / x.st.n * 100 : 0)) + '%', 'מהפוסטים בחרו בעצמם'],
+    [Math.round(avg(x => x.st.last)) + '%', 'גיוון בסוף הריצה'],
+    [used(x => x.r.taps > 0) + '%', 'לחצו על המפה'],
+    [used(x => (x.r.choices || []).some(c => c.steer !== 'algo')) + '%', 'בחרו כיוון בעצמם']
+  ];
+  $('fkpis').innerHTML = kp.map(k => '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + k[1] + '</span></div>').join('');
+  $('fcurves').innerHTML = FeedViz.curveSvg(FR.map(r => ({ views: r.views, focus: r.session === fsel }))) + FeedViz.legend();
+  $('ftable').innerHTML = '<thead><tr><th>ריצה</th><th>מכשיר</th><th>עולם/ישראל</th><th>פוסטים</th><th>בחרו בעצמם</th><th>גיוון בסוף</th><th>לחיצות במפה</th><th>בחירות כיוון</th><th>לבבות</th><th>שבר בועה</th></tr></thead><tbody>' +
+    S.map(({ r, st }) => { const d = new Date(r.started);
+      return '<tr class="' + (r.session === fsel ? 'sel' : '') + '"><td><button type="button" data-s="' + esc(r.session) + '">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '</button></td>' +
+        '<td>' + (r.touch ? 'טלפון' : 'מחשב') + '</td><td>' + (r.scope === 'il' ? 'ישראל' : 'עולם') + '</td><td class="n">' + st.n + '</td><td class="n">' + pct(st.you, st.n) + '%</td><td class="n">' + st.last + '%</td>' +
+        '<td class="n">' + (r.taps || 0) + '</td><td class="n">' + (r.choices || []).length + '</td><td class="n">' + st.likes + '</td><td>' + (r.broke ? 'כן' : '–') + '</td></tr>'; }).join('') + '</tbody>';
+  $('ftable').querySelectorAll('button[data-s]').forEach(b => b.onclick = () => { fsel = b.dataset.s; renderFeed(); $('frunT').scrollIntoView({ behavior: 'smooth' }); });
+  const r = FR.find(x => x.session === fsel); if (!r) return;
+  const d = new Date(r.started), ST = { algo: 'שהאלגוריתם יחליט', cat: 'לפי תחום', size: 'לפי כמות עוקבים' };
+  $('frunT').textContent = 'ריצה מ־' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (r.touch ? 'טלפון' : 'מחשב') + ' · ' + (r.scope === 'il' ? 'ישראל' : 'עולם');
+  const extra = '<h3>מה עשו עם החופש לבחור</h3><p class="fv-sub">' +
+    'לחיצות על המפה: <b style="color:#e8ebf7">' + (r.taps || 0) + '</b> · קפיצות לשכנים ולגילויים: <b style="color:#e8ebf7">' + (r.jumps || 0) + '</b> · "קח אותי לשם": <b style="color:#e8ebf7">' + (r.discover_go || 0) + '</b> מתוך ' + (r.discovers || 0) + ' גילויים · "גלה הכל": <b style="color:#e8ebf7">' + (r.show_all || 0) + '</b> · מאחורי הקלעים: <b style="color:#e8ebf7">' + (r.bts || 0) + '</b> · אזורים שנפתחו: <b style="color:#e8ebf7">' + (r.regions || 0) + '</b></p>' +
+    ((r.choices || []).length ? '<p class="fv-sub">בחירות כיוון: ' + r.choices.map(c => 'אחרי פוסט ' + c.pos + ': <b style="color:#e8ebf7">' + ST[c.steer] + '</b>').join(' · ') + '</p>' : '');
+  $('frun').innerHTML = FeedViz.runHtml(r.views, { extra });
+}
 
 /* ---------- derived data ---------- */
 function model(){
@@ -172,6 +257,7 @@ function model(){
 }
 
 function render(){
+  if (tab === 'feed') return;
   // selectors
   $('gameSel').innerHTML = (D.games || []).map(g => {
     const d = new Date(g.last || g.created_at);
