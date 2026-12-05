@@ -102,6 +102,11 @@ body.full .legend2{display:flex}
 .heart{background:none;border:0;padding:6px;cursor:pointer;color:var(--text);min-width:44px;min-height:44px}
 .heart svg{width:28px;height:28px;transition:transform .2s}
 .heart[aria-pressed="true"] svg{transform:scale(1.15)}
+.lhint{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#ff8fd0;margin-top:-4px}
+.lhint svg{width:15px;height:15px;flex:none}
+body.liked .lhint{display:none}
+body:not(.liked) .heart svg{animation:hb 1.6s ease-in-out infinite}
+@keyframes hb{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
 .heart[aria-pressed="true"] path{fill:url(#hg);stroke:none}
 .sys .card{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:20px 18px;max-height:100%;overflow-y:auto;scrollbar-width:none;justify-items:center;text-align:center}
 .sys h2{font:700 clamp(21px,5.6vw,27px)/1.2 "Rubik","Heebo",sans-serif;margin:0;text-wrap:balance}
@@ -381,7 +386,8 @@ function makePost(a, pmode, rsn) {
         '<span class="sl">' + (a.f >= MAXF ? 'הגדול ביותר במפה' : 'פי ' + (MAXF / a.f >= 10 ? Math.round(MAXF / a.f).toLocaleString('he-IL') : (MAXF / a.f).toFixed(1)) + ' פחות מ־' + esc(short(ACC[0].n, 16))) + ' · ' + caption(a, prev) + '</span></div>' +
       (near.length ? '<div class="near"><span>לידו במפה:</span>' + near.map((b, i) => '<button type="button" data-i="' + i + '">' + (AV.has(b.u.toLowerCase()) ? avImg(b, 'nav') : '<i style="background:' + CCOL[b.k] + '"></i>') + '</button>').join('') + '</div>' : '') +
       '<div class="acts"><a class="prof-link" target="_blank" rel="noopener">לפרופיל באינסטגרם ↗</a><button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>' +
-    '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑ · לחיצה כפולה = לב</div>' : '');
+      '<p class="lhint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>לחיצה כפולה על הפוסט = לב, למי שאתה אוהב או מכיר</p>' +
+    '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑</div>' : '');
   el.querySelector('.tag').textContent = rsn;
   wireAv(el);
   el.querySelector('.name').textContent = a.n;
@@ -395,7 +401,7 @@ function makePost(a, pmode, rsn) {
   const toggle = force => {
     el._like = force === undefined ? !el._like : force;
     heart.setAttribute('aria-pressed', String(el._like));
-    if (el._like) { const b = el.querySelector('.burst'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+    if (el._like) { const b = el.querySelector('.burst'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); document.body.classList.add('liked'); }
     log(el._like ? 'feed_like' : 'feed_unlike', { u: a.u, cat: a.k, country: a.c, rank: a.r, mode: pmode });
     draw();
   };
@@ -447,7 +453,7 @@ function pickInRegion(r) {
 /* ---------- system cards ---------- */
 function sysCard(kind, extra) {
   const el = document.createElement('section'); el.className = 'post sys' + (kind === 'discover' ? ' disc' : ''); el.dataset.sys = kind;
-  if (kind === 'takeover') el.innerHTML = '<div class="card"><span class="tag fy">האלגוריתם</span><h2>עד עכשיו ראית את העולם לפי הדירוג.</h2><p>מכאן אני מחליט מה תראה, לפי מה שאתה עוצר עליו, מסמן בלב או מדלג עליו.</p><p><b>אבל המפה שלמעלה שלך.</b> לחיצה על נקודה במפה, או על שם ב"לידו במפה", והפיד יגלול סביבה, באותו תחום, מהקרוב לרחוק.</p></div>';
+  if (kind === 'takeover') el.innerHTML = '<div class="card"><span class="tag fy">האלגוריתם</span><h2>עד עכשיו ראית את העולם לפי הדירוג.</h2><p>מכאן אני מחליט מה תראה, לפי מה שאתה עוצר עליו, מסמן בלב או מדלג עליו.</p><p><b>לחיצה כפולה על פוסט</b> נותנת לב למי שאתה אוהב או מכיר, וזה מה שהכי משפיע עליי.</p><p><b>אבל המפה שלמעלה שלך.</b> לחיצה על נקודה במפה, או על שם ב"לידו במפה", והפיד יגלול סביבה, באותו תחום, מהקרוב לרחוק.</p></div>';
   else if (kind === 'discover') { if (!extra) return; el.innerHTML = '<div class="card"><span class="tag">גילית</span><h2></h2><p></p>' + (extra.go ? '<button class="btn mint" type="button">קח אותי לשם</button>' : '') + '</div>'; el.querySelector('h2').textContent = extra.t; el.querySelector('p').innerHTML = extra.d; if (extra.go) el.querySelector('.btn').onclick = () => { log('feed_discover_go', { kind: extra.kind }); jump(extra.go(), 'discover', 'בחרת: מהגילוי "' + short(extra.t, 26) + '"'); }; log('feed_discover', { kind: extra.kind }); }
   else if (kind === 'choice') {
     el.classList.add('choice');
