@@ -105,7 +105,8 @@ body.full .legend2{display:flex}
 .lhint{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#ff8fd0;margin-top:-4px}
 .lhint svg{width:15px;height:15px;flex:none}
 body.liked .lhint{display:none}
-body:not(.liked) .heart svg{animation:hb 1.6s ease-in-out infinite}
+body:not(.liked) .post.early .heart svg{animation:hb 1.6s ease-in-out infinite}
+.tip{font-size:12.5px;color:#ff8fd0;margin:2px 0 0}
 @keyframes hb{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
 .heart[aria-pressed="true"] path{fill:url(#hg);stroke:none}
 .sys .card{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:20px 18px;max-height:100%;overflow-y:auto;scrollbar-width:none;justify-items:center;text-align:center}
@@ -374,7 +375,7 @@ function makePost(a, pmode, rsn) {
   const d = 30 + Math.sqrt(a.f / MAXF) * 66, col = CCOL[a.k];
   const near = neighbours(a, 3);
   const el = document.createElement('section');
-  el.className = 'post'; el.dataset.mode = pmode; el.dataset.reason = rsn;
+  el.className = 'post' + (posts <= 3 ? ' early' : ''); el.dataset.mode = pmode; el.dataset.reason = rsn;
   el.innerHTML =
     '<div class="card">' +
       '<span class="tag ' + ({ rank: '', fy: 'fy', self: 'self', break: 'out', cat: 'cat', size: 'size' })[pmode] + '"></span>' +
@@ -386,7 +387,7 @@ function makePost(a, pmode, rsn) {
         '<span class="sl">' + (a.f >= MAXF ? 'הגדול ביותר במפה' : 'פי ' + (MAXF / a.f >= 10 ? Math.round(MAXF / a.f).toLocaleString('he-IL') : (MAXF / a.f).toFixed(1)) + ' פחות מ־' + esc(short(ACC[0].n, 16))) + ' · ' + caption(a, prev) + '</span></div>' +
       (near.length ? '<div class="near"><span>לידו במפה:</span>' + near.map((b, i) => '<button type="button" data-i="' + i + '">' + (AV.has(b.u.toLowerCase()) ? avImg(b, 'nav') : '<i style="background:' + CCOL[b.k] + '"></i>') + '</button>').join('') + '</div>' : '') +
       '<div class="acts"><a class="prof-link" target="_blank" rel="noopener">לפרופיל באינסטגרם ↗</a><button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>' +
-      '<p class="lhint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>לחיצה כפולה על הפוסט = לב, למי שאתה אוהב או מכיר</p>' +
+      (posts <= 3 ? '<p class="lhint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>לחיצה כפולה על הפוסט = לב, למי שאתה אוהב או מכיר</p>' : '') +
     '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑</div>' : '');
   el.querySelector('.tag').textContent = rsn;
   wireAv(el);
@@ -454,11 +455,11 @@ function pickInRegion(r) {
 function sysCard(kind, extra) {
   const el = document.createElement('section'); el.className = 'post sys' + (kind === 'discover' ? ' disc' : ''); el.dataset.sys = kind;
   if (kind === 'takeover') el.innerHTML = '<div class="card"><span class="tag fy">האלגוריתם</span><h2>עד עכשיו ראית את העולם לפי הדירוג.</h2><p>מכאן אני מחליט מה תראה, לפי מה שאתה עוצר עליו, מסמן בלב או מדלג עליו.</p><p><b>לחיצה כפולה על פוסט</b> נותנת לב למי שאתה אוהב או מכיר, וזה מה שהכי משפיע עליי.</p><p><b>אבל המפה שלמעלה שלך.</b> לחיצה על נקודה במפה, או על שם ב"לידו במפה", והפיד יגלול סביבה, באותו תחום, מהקרוב לרחוק.</p></div>';
-  else if (kind === 'discover') { if (!extra) return; el.innerHTML = '<div class="card"><span class="tag">גילית</span><h2></h2><p></p>' + (extra.go ? '<button class="btn mint" type="button">קח אותי לשם</button>' : '') + '</div>'; el.querySelector('h2').textContent = extra.t; el.querySelector('p').innerHTML = extra.d; if (extra.go) el.querySelector('.btn').onclick = () => { log('feed_discover_go', { kind: extra.kind }); jump(extra.go(), 'discover', 'בחרת: מהגילוי "' + short(extra.t, 26) + '"'); }; log('feed_discover', { kind: extra.kind }); }
+  else if (kind === 'discover') { if (!extra) return; el.innerHTML = '<div class="card"><span class="tag">גילית</span><h2></h2><p></p>' + (extra.go ? '<button class="btn mint" type="button">קח אותי לשם</button>' : '') + '<p class="tip">טיפ: לחיצה כפולה על פוסט = לב למי שאתה אוהב או מכיר</p>' + '</div>'; el.querySelector('h2').textContent = extra.t; el.querySelector('p').innerHTML = extra.d; if (extra.go) el.querySelector('.btn').onclick = () => { log('feed_discover_go', { kind: extra.kind }); jump(extra.go(), 'discover', 'בחרת: מהגילוי "' + short(extra.t, 26) + '"'); }; log('feed_discover', { kind: extra.kind }); }
   else if (kind === 'choice') {
     el.classList.add('choice');
     el.innerHTML = '<div class="card"><span class="tag fy">אתה מחליט</span><h2>איך להמשיך לגלול?</h2><p>' + (choiceAt ? 'אפשר להישאר, או לשנות כיוון.' : 'אפשר להשאיר לאלגוריתם, או לבחור כיוון בעצמך.') + '</p><div class="choices">' +
-      Object.entries(STEER).map(([k, v]) => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === steer && !explore) + '"><b>' + v.t + (k === steer && !explore ? ' (עכשיו)' : '') + '</b><span>' + v.d + '</span></button>').join('') + '</div></div>';
+      Object.entries(STEER).map(([k, v]) => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === steer && !explore) + '"><b>' + v.t + (k === steer && !explore ? ' (עכשיו)' : '') + '</b><span>' + v.d + '</span></button>').join('') + '</div>' + '<p class="tip">טיפ: לחיצה כפולה על פוסט = לב למי שאתה אוהב או מכיר</p>' + '</div>';
     choiceAt = posts;
     el.querySelectorAll('.choices button').forEach(b => b.onclick = () => {
       const prev = steer; steer = b.dataset.k;
