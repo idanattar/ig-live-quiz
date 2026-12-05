@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מעגלי השפעה · הפיד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
+<style>
+/* VOICE: a feed that looks friendly and slowly shows its hand.
+   IDEA: an Instagram feed where every post is an influence circle; the algorithm is a visible character.
+   PICTURE: one big circle per post, sized by followers; a mini wheel that lights up what you've seen.
+   COLOUR and TYPE: the map's night #0c1124, category colours on the circles, Instagram gradient only for the algorithm's voice.
+   LAYOUT: full-height snap posts in one column; top bar with the world-meter; mini wheel pinned in a corner. */
+:root{color-scheme:dark;--ink:#0c1124;--ink2:#141a33;--line:#2a3256;--text:#e8ebf7;--muted:#8d95b8;
+  --g1:#6a3cff;--g2:#be46ff;--g3:#ff5fa8;--grad:linear-gradient(45deg,var(--g1),var(--g2) 50%,var(--g3))}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:16px/1.5 "Heebo",system-ui,sans-serif;overflow:hidden}
+.top{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;align-items:center;gap:14px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;
+  background:linear-gradient(var(--ink) 60%,rgba(12,17,36,0));}
+.logo{font:700 22px "Rubik",sans-serif;white-space:nowrap}
+.logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.meter{flex:1;display:grid;gap:3px;max-width:320px}
+.meter .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.meter .lab b{color:var(--text);font-variant-numeric:tabular-nums}
+.meter .bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter .bar i{display:block;height:100%;width:100%;background:var(--grad);transition:width .8s ease}
+.scroller{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.post{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:72px 18px 24px;position:relative}
+.card{width:min(440px,100%);display:grid;gap:14px;justify-items:center;text-align:center}
+.tag{font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);max-width:100%}
+.tag.fy{border-color:transparent;color:#fff;background:var(--grad)}
+.tag.out{border-color:#4fd1a5;color:#4fd1a5}
+.stage{position:relative;width:min(300px,78vw);aspect-ratio:1;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.orb{border-radius:50%;display:grid;place-items:center;box-shadow:0 0 60px -10px var(--c);transition:transform .25s}
+.orb:active{transform:scale(.97)}
+.orb .n{font:700 clamp(18px,5vw,26px) "Rubik",sans-serif;direction:ltr;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(232,235,247,.18)}
+.burst{position:absolute;width:110px;height:110px;opacity:0;pointer-events:none}
+.burst.go{animation:burst .8s ease forwards}
+@keyframes burst{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.4)}}
+.name{font:700 clamp(22px,6vw,28px)/1.15 "Rubik","Heebo",sans-serif;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.handle{color:var(--muted);direction:ltr;margin:-10px 0 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--ink2);border:1px solid var(--line)}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:0}
+.cap{color:var(--muted);margin:0;font-size:15px;max-width:34ch;text-wrap:balance}
+.cap b{color:var(--text)}
+.acts{display:flex;gap:22px;align-items:center;justify-content:center}
+.heart{background:none;border:0;padding:8px;cursor:pointer;color:var(--text);min-width:44px;min-height:44px}
+.heart svg{width:30px;height:30px;transition:transform .2s}
+.heart[aria-pressed="true"] svg{transform:scale(1.15)}
+.heart[aria-pressed="true"] path{fill:url(#hg);stroke:none}
+.hint{font-size:13px;color:var(--muted)}
+.sys .card{background:var(--ink2);border:1px solid var(--line);border-radius:24px;padding:28px 22px}
+.sys h2{font:700 clamp(24px,6vw,30px)/1.15 "Rubik","Heebo",sans-serif;margin:0;text-wrap:balance}
+.sys p{margin:0;color:var(--muted);max-width:36ch}
+.big{font:700 clamp(40px,12vw,64px)/1 "Rubik",sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.prof{width:100%;display:grid;gap:8px;text-align:right}
+.prof .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.prof .r .b{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.prof .r .b i{display:block;height:100%;border-radius:inherit}
+.prof .r .v{color:var(--muted);text-align:left;font-variant-numeric:tabular-nums}
+.btn{font:500 17px "Rubik","Heebo",sans-serif;color:#fff;border:0;border-radius:999px;min-height:50px;padding:0 26px;cursor:pointer;background:var(--grad)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn:focus-visible,.heart:focus-visible,.stage:focus-visible{outline:2px solid var(--g3);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mini{position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:rgba(20,26,51,.85);border:1px solid var(--line)}
+.mini canvas{width:100%;height:100%;display:block}
+.mini span{display:none}
+.bigwheel{width:min(260px,62vw,30vh);aspect-ratio:1}
+.post.sys .card{max-height:100%;overflow-y:auto;scrollbar-width:none}
+.bigwheel canvas{width:100%;height:100%;display:block}
+.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted)}
+.swipe{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:var(--muted);font-size:13px;animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-6px)}}
+@media (min-width:900px){.mini{position:fixed;left:auto;right:calc(50% + 260px);top:50%;transform:translateY(-50%);width:180px;height:180px;box-shadow:0 10px 30px rgba(0,0,0,.4)}.mini span{display:block;position:absolute;bottom:-24px;left:0;right:0;text-align:center;font-size:13px;color:var(--muted)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.scroller{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#6a3cff"/><stop offset=".5" stop-color="#be46ff"/><stop offset="1" stop-color="#ff5fa8"/></linearGradient></defs></svg>
+<header class="top">
+  <div class="logo">ה<span>פיד</span></div>
+  <div class="meter" aria-live="polite">
+    <div class="lab"><span>כמה מהעולם אתה רואה</span><b id="divPct">100%</b></div>
+    <div class="bar"><i id="divBar"></i></div>
+  </div>
+  <div class="mini" aria-label="מה ראית על הגלגל"><canvas id="mini" width="360" height="360"></canvas><span>מה ראית</span></div>
+</header>
+<main class="scroller" id="feed" aria-label="פיד"></main>
+<div class="loading" id="loading">טוען 12,000 חשבונות…</div>
+
+<script src="config.js"></script>
+<script>
+{
+const CATS = ['מוזיקה','קולנוע וטלוויזיה','ספורט','מותגים וחברות','אופנה ויופי','אנשי ציבור','מדיה','יוצרי תוכן','אחר'];
+const CCOL = ['#ff5fa8','#be46ff','#4f8dff','#f3b860','#ff8a5c','#5fd3c6','#9aa4d6','#b6f06a','#8d95b8'];
+const CN = {US:'ארה״ב',GB:'בריטניה',FR:'צרפת',JP:'יפן',DE:'גרמניה',KR:'קוריאה',ES:'ספרד',IN:'הודו',IT:'איטליה',BR:'ברזיל',RU:'רוסיה',CA:'קנדה',AU:'אוסטרליה',SE:'שוודיה',CH:'שווייץ',TR:'טורקיה',AR:'ארגנטינה',UA:'אוקראינה',NL:'הולנד',BE:'בלגיה',NO:'נורווגיה',AT:'אוסטריה',PL:'פולין',MX:'מקסיקו',IL:'ישראל',PT:'פורטוגל',CN:'סין',CO:'קולומביה',ID:'אינדונזיה',EG:'מצרים',SA:'ערב הסעודית',AE:'איחוד האמירויות',IE:'אירלנד',DK:'דנמרק',FI:'פינלנד',GR:'יוון',PH:'הפיליפינים',TH:'תאילנד',NG:'ניגריה',ZA:'דרום אפריקה',CL:'צ׳ילה',PR:'פוארטו ריקו',VE:'ונצואלה',PK:'פקיסטן',MA:'מרוקו',HR:'קרואטיה',RS:'סרביה',CZ:'צ׳כיה'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6 >= 100 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1).replace(/\.0$/, '')) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
+const RANKED = 8, SUMMARY_AT = 30;
+
+/* ---------- data ---------- */
+let ACC = [], N = 0, MAXF = 1, ilRank = new Map(), byCat = [];
+const tierOf = f => Math.max(4, Math.min(8, Math.floor(Math.log10(Math.max(f, 1)))));
+const TIER = {4:'קטנים (עשרות אלפים)', 5:'בינוניים (מאות אלפים)', 6:'גדולים (מיליונים)', 7:'ענקיים (עשרות מיליונים)', 8:'ענקי־על (מאות מיליונים)'};
+const geoOf = a => a.c === 'IL' ? 'IL' : a.c || '?';
+
+/* ---------- algorithm state ---------- */
+const aff = { cat: {}, geo: {}, tier: {}, kind: {} };
+const liked = { cat: {}, geo: {} };
+const seen = new Set(), history = [];   // history: {a, mode, dwell, like}
+let mode = 'rank', rankPtr = 0, posts = 0, summaryShown = false;
+
+function learn(a, dwell, like) {
+  let s = Math.max(-0.6, Math.min(1.2, (dwell - 1200) / 2500));
+  if (dwell < 700) s -= 0.6;
+  if (like) s += 2;
+  const add = (m, k, w) => m[k] = (m[k] || 0) + s * w;
+  add(aff.cat, a.k, 1); add(aff.geo, geoOf(a), .8); add(aff.tier, tierOf(a.f), .5); add(aff.kind, a.p, .3);
+  if (like) { liked.cat[a.k] = (liked.cat[a.k] || 0) + 1; liked.geo[geoOf(a)] = (liked.geo[geoOf(a)] || 0) + 1; }
+}
+function contrib(a) {
+  return [
+    ['cat', 1 * (aff.cat[a.k] || 0)], ['geo', .8 * (aff.geo[geoOf(a)] || 0)],
+    ['tier', .5 * (aff.tier[tierOf(a.f)] || 0)], ['kind', .3 * (aff.kind[a.p] || 0)]
+  ];
+}
+const gumbel = () => -Math.log(-Math.log(Math.random() + 1e-9) + 1e-9);
+function sample(arr, n) { const out = []; for (let i = 0; i < n && arr.length; i++) out.push(arr[(Math.random() * arr.length) | 0]); return out; }
+let explored = false;
+function recommend() {
+  explored = false;
+  const nfy = history.filter(h => h.mode === 'fy').length;
+  // exploration that fades: the bubble closes gradually, not at once
+  if (mode === 'fy' && Math.random() < Math.max(.06, .7 - nfy * .05)) {
+    explored = true;
+    const pool = sample(ACC, 60).filter(a => !seen.has(a.u));
+    return pool.sort((a, b) => b.f - a.f)[0];
+  }
+  const topCat = Object.entries(aff.cat).sort((a, b) => b[1] - a[1])[0];
+  const pool = sample(ACC, 260).concat(topCat ? sample(byCat[+topCat[0]], 220) : []).filter(a => !seen.has(a.u));
+  const n = history.filter(h => h.mode !== 'rank').length;
+  const T = mode === 'break' ? .5 : Math.max(.12, 1.1 - n * .045);
+  const sign = mode === 'break' ? -1 : 1;
+  let best = null, bs = -Infinity;
+  for (const a of pool) {
+    const sc = sign * contrib(a).reduce((s, x) => s + x[1], 0) + .12 * Math.log10(a.f) + T * gumbel();
+    if (sc > bs) { bs = sc; best = a; }
+  }
+  return best;
+}
+function reason(a) {
+  if (mode === 'break') {
+    const c = contrib(a).sort((x, y) => x[1] - y[1])[0];
+    return 'מחוץ לבועה: ' + ({ cat: 'כמעט לא עצרת על ' + CATS[a.k], geo: 'כמעט לא ראית חשבונות מ' + (CN[geoOf(a)] || 'המדינה הזו'), tier: 'דילגת על חשבונות ' + TIER[tierOf(a.f)].split(' ')[0], kind: a.p ? 'דילגת על אנשים' : 'דילגת על מותגים וארגונים' })[c[0]];
+  }
+  if (explored) return 'בשבילך: בודק אם זה יעניין אותך';
+  const cs = contrib(a).sort((x, y) => y[1] - x[1]);
+  if (!cs[0] || cs[0][1] <= 0) return 'בשבילך: בודק אם זה יעניין אותך';
+  const strong = cs.filter(x => x[1] > 0 && x[1] >= cs[0][1] * .35);
+  const c = strong[(Math.random() * strong.length) | 0];
+  if (c[0] === 'cat') return liked.cat[a.k] ? 'כי סימנת לב ל' + CATS[a.k] : 'כי עצרת על ' + CATS[a.k];
+  if (c[0] === 'geo') return geoOf(a) === 'IL' ? (liked.geo.IL ? 'כי סימנת לב לחשבונות מישראל' : 'כי התעכבת על חשבונות מישראל') : 'כי התעכבת על חשבונות מ' + (CN[geoOf(a)] || a.c);
+  if (c[0] === 'tier') return 'כי אתה נמשך לחשבונות ' + TIER[tierOf(a.f)].split(' ')[0];
+  return a.p ? 'כי אתה עוצר על אנשים' : 'כי אתה עוצר על מותגים וארגונים';
+}
+
+/* ---------- tracking (Supabase events, optional) ---------- */
+const T0 = performance.now(); let sid; try { sid = sessionStorage.getItem('igf-sid'); } catch (e) {}
+if (!sid) { sid = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); try { sessionStorage.setItem('igf-sid', sid); } catch (e) {} }
+const trackOn = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(window.SUPABASE_URL || '') && !/YOUR-/.test(window.SUPABASE_KEY || '');
+let Q = [];
+function log(type, d) { Q.push({ session: sid, type, account: (d && d.u) || null, detail: d || {}, ms: Math.round(performance.now() - T0) }); if (Q.length >= 15) flush(); }
+function flush(final) {
+  if (!trackOn || !Q.length) { Q = []; return; }
+  const body = JSON.stringify(Q); Q = [];
+  try { fetch(window.SUPABASE_URL + '/rest/v1/events', { method: 'POST', keepalive: !!final, body, headers: { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' } }).catch(() => {}); } catch (e) {}
+}
+setInterval(flush, 5000);
+addEventListener('pagehide', () => { closeCurrent(); log('feed_end', { posts, mode }); flush(true); });
+
+/* ---------- posts ---------- */
+const feed = $('feed');
+function nextAccount() {
+  if (mode === 'rank') { while (rankPtr < ACC.length && seen.has(ACC[rankPtr].u)) rankPtr++; return ACC[rankPtr++]; }
+  return recommend();
+}
+function caption(a, prev) {
+  const beat = Math.round((N - a.r) / N * 100);
+  const parts = [];
+  if (a.c === 'IL') parts.push('<b>#' + ilRank.get(a.u) + ' בישראל</b>');
+  if (a.r <= 20) parts.push('אחד מ־20 הגדולים בעולם');
+  else parts.push('גדול יותר מ־<b>' + beat + '%</b> מ־12,000 החשבונות הגדולים');
+  if (prev && prev.f && a.f) {
+    const x = a.f / prev.f;
+    if (x >= 2) parts.push('פי ' + (x >= 10 ? Math.round(x) : x.toFixed(1)) + ' מהפוסט הקודם');
+    else if (x <= .5) parts.push('פי ' + (1 / x >= 10 ? Math.round(1 / x) : (1 / x).toFixed(1)) + ' פחות מהפוסט הקודם');
+  }
+  return parts.join(' · ');
+}
+function addPost() {
+  const a = nextAccount(); if (!a) return;
+  seen.add(a.u); posts++;
+  const prev = history.length ? history[history.length - 1].a : null;
+  const rsn = mode === 'rank' ? 'לפי הדירוג · מקום ' + a.r.toLocaleString('he-IL') : reason(a);
+  const d = 60 + Math.sqrt(a.f / MAXF) * 230;
+  const col = CCOL[a.k] || '#8d95b8';
+  const el = document.createElement('section');
+  el.className = 'post'; el.dataset.u = a.u; el.dataset.mode = mode; el.dataset.reason = rsn;
+  el.innerHTML =
+    '<div class="card">' +
+      '<span class="tag ' + (mode === 'rank' ? '' : mode === 'break' ? 'out' : 'fy') + '">' + esc(rsn) + '</span>' +
+      '<div class="stage" tabindex="0" role="button" aria-label="לחיצה כפולה לסימון לב"><span class="ring"></span>' +
+        '<span class="orb" style="width:' + d + 'px;height:' + d + 'px;--c:' + col + ';background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),' + col + '"><span class="n">' + fmt(a.f) + '</span></span>' +
+        '<svg class="burst" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>' +
+      '</div>' +
+      '<p class="name"></p><p class="handle"></p>' +
+      '<div class="chips"><span class="chip"><i style="background:' + col + '"></i>' + CATS[a.k] + '</span>' +
+        (a.c ? '<span class="chip">' + esc(CN[a.c] || a.c) + '</span>' : '') +
+        '<span class="chip">' + (a.p ? 'אדם' : 'ארגון') + '</span></div>' +
+      '<p class="cap">' + caption(a, prev) + '</p>' +
+      '<div class="acts"><button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>' +
+    '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑ · לחיצה כפולה = לב</div>' : '');
+  el.querySelector('.name').textContent = a.n;
+  el.querySelector('.handle').textContent = '@' + a.u;
+  el._a = a; el._like = false;
+  const heart = el.querySelector('.heart'), stage = el.querySelector('.stage');
+  const toggle = (force) => {
+    el._like = force === undefined ? !el._like : force;
+    heart.setAttribute('aria-pressed', String(el._like));
+    if (el._like) { const b = el.querySelector('.burst'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+    log(el._like ? 'feed_like' : 'feed_unlike', { u: a.u, cat: a.k, country: a.c, rank: a.r, mode: el.dataset.mode });
+  };
+  heart.onclick = () => toggle();
+  stage.addEventListener('dblclick', () => toggle(true));
+  let lastTap = 0;
+  stage.addEventListener('touchend', e => { const t = Date.now(); if (t - lastTap < 320) { e.preventDefault(); toggle(true); } lastTap = t; });
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter') toggle(); });
+  feed.appendChild(el); io.observe(el);
+}
+function sysCard(kind) {
+  const el = document.createElement('section'); el.className = 'post sys'; el.dataset.sys = kind;
+  if (kind === 'takeover') {
+    el.innerHTML = '<div class="card"><span class="tag fy">האלגוריתם</span><h2>עד עכשיו ראית את העולם לפי הדירוג.</h2><p>מכאן אני מחליט מה תראה. אני שם לב על מה אתה עוצר, למה אתה נותן לב, וממה אתה גולל הלאה.</p></div>';
+  } else if (kind === 'summary') {
+    el.innerHTML = summaryHtml();
+  }
+  feed.appendChild(el); io.observe(el);
+  if (kind === 'summary') wireSummary(el);
+}
+
+/* ---------- dwell tracking ---------- */
+let current = null, currentAt = 0;
+function closeCurrent() {
+  if (!current || current._done || !current._a) { current = null; return; }
+  const dwell = performance.now() - currentAt, a = current._a;
+  current._done = true;
+  history.push({ a, mode: current.dataset.mode, dwell, like: current._like });
+  learn(a, dwell, current._like);
+  log('feed_view', { u: a.u, name: a.n, cat: a.k, country: a.c, rank: a.r, dwell_ms: Math.round(dwell), like: current._like, mode: current.dataset.mode, reason: current.dataset.reason, pos: history.length });
+  current = null;
+  updateMeter(); drawMini();
+}
+const io = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (e.isIntersecting && e.intersectionRatio >= .6 && e.target !== current) {
+      closeCurrent();
+      current = e.target; currentAt = performance.now();
+      if (current._a) drawMini(current._a);
+      // keep the feed ahead of the reader
+      const idx = [...feed.children].indexOf(current);
+      if (idx >= feed.children.length - 2) more();
+    }
+  }
+}, { root: feed, threshold: [.6] });
+function more() {
+  for (let i = 0; i < 2; i++) {
+    const viewed = posts;
+    if (viewed === RANKED && mode === 'rank') { sysCard('takeover'); mode = 'fy'; continue; }
+    if (viewed >= SUMMARY_AT && !summaryShown) { summaryShown = true; sysCard('summary'); continue; }
+    addPost();
+  }
+}
+
+/* ---------- world meter ---------- */
+function diversity() {
+  const last = history.slice(-12); if (last.length < 3) return 1;
+  const c = {}; last.forEach(h => c[h.a.k] = (c[h.a.k] || 0) + 1);
+  const g = {}; last.forEach(h => g[geoOf(h.a)] = (g[geoOf(h.a)] || 0) + 1);
+  const H = m => { const t = Object.values(m).reduce((s, x) => s + x, 0); return -Object.values(m).reduce((s, x) => s + x / t * Math.log(x / t), 0); };
+  const max = Math.log(Math.min(9, last.length));
+  const gmax = Math.log(Math.min(12, last.length));
+  return Math.max(.03, Math.min(1, .6 * H(c) / max + .4 * H(g) / gmax));
+}
+function updateMeter() { const d = Math.round(diversity() * 100); $('divPct').textContent = d + '%'; $('divBar').style.width = d + '%'; }
+
+/* ---------- mini wheel ---------- */
+const LMIN = 4, LMAX = Math.log10(7e8);
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
+function pos(a, R, cx, cy) {
+  const ang = (a.k + .08 + hash(a.u) * .84) / 9 * Math.PI * 2 - Math.PI / 2;
+  const r = R * (.08 + .92 * (1 - (Math.log10(Math.max(a.f, 1e4)) - LMIN) / (LMAX - LMIN)));
+  return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+}
+let baseLayer = null;
+function makeBase(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  const R = size / 2 - 6, cx = size / 2, cy = size / 2;
+  g.strokeStyle = 'rgba(141,149,184,.18)'; g.lineWidth = 1;
+  for (let i = 0; i < 9; i++) { const an = i / 9 * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R); g.stroke(); }
+  g.fillStyle = 'rgba(141,149,184,.22)';
+  for (const a of ACC) { const [x, y] = pos(a, R, cx, cy); g.fillRect(x, y, size > 400 ? 1.6 : 1.2, size > 400 ? 1.6 : 1.2); }
+  return c;
+}
+function paintWheel(cv, base, cur) {
+  const g = cv.getContext('2d'), S = cv.width, R = S / 2 - 6;
+  g.clearRect(0, 0, S, S); g.drawImage(base, 0, 0, S, S);
+  for (const h of history) {
+    const [x, y] = pos(h.a, R, S / 2, S / 2);
+    g.fillStyle = CCOL[h.a.k]; g.beginPath(); g.arc(x, y, h.like ? S / 50 : S / 80, 0, Math.PI * 2); g.fill();
+  }
+  if (cur) { const [x, y] = pos(cur, R, S / 2, S / 2); g.strokeStyle = '#fff'; g.lineWidth = S / 120; g.beginPath(); g.arc(x, y, S / 34, 0, Math.PI * 2); g.stroke(); }
+}
+function drawMini(cur) { if (baseLayer) paintWheel($('mini'), baseLayer, cur); }
+
+/* ---------- summary ---------- */
+function profile() {
+  const fy = history.filter(h => h.mode === 'fy'), base = fy.length ? fy : history;
+  const n = base.length || 1;
+  const cats = {}; base.forEach(h => cats[h.a.k] = (cats[h.a.k] || 0) + 1);
+  const il = base.filter(h => h.a.c === 'IL').length;
+  const tiers = {}; base.forEach(h => { const t = tierOf(h.a.f); tiers[t] = (tiers[t] || 0) + 1; });
+  const topTier = Object.entries(tiers).sort((a, b) => b[1] - a[1])[0];
+  const topGeo = Object.entries(base.reduce((m, h) => (m[geoOf(h.a)] = (m[geoOf(h.a)] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0];
+  const cells = new Set(history.map(h => h.a.k + ':' + tierOf(h.a.f))).size;
+  const likes = history.filter(h => h.like).length;
+  const avgDwell = history.reduce((s, h) => s + h.dwell, 0) / (history.length || 1);
+  return { n, cats: Object.entries(cats).sort((a, b) => b[1] - a[1]), il: il / n, topTier: topTier && +topTier[0], topGeo: topGeo && topGeo[0], cells, likes, avgDwell };
+}
+function summaryHtml() {
+  const P = profile();
+  const top = P.cats[0];
+  const who = (top ? CATS[top[0]] : '') + (P.topGeo ? ' · ' + (CN[P.topGeo] || P.topGeo) : '') + (P.topTier ? ' · חשבונות ' + TIER[P.topTier].split(' ')[0] : '');
+  return '<div class="card"><span class="tag fy">מה האלגוריתם חושב עליך</span>' +
+    '<h2>' + esc(who) + '</h2>' +
+    '<div class="prof">' + P.cats.slice(0, 4).map(([k, v]) => '<div class="r"><span>' + CATS[k] + '</span><span class="b"><i style="width:' + Math.round(v / P.n * 100) + '%;background:' + CCOL[k] + '"></i></span><span class="v">' + Math.round(v / P.n * 100) + '%</span></div>').join('') +
+      '<div class="r"><span>מישראל</span><span class="b"><i style="width:' + Math.round(P.il * 100) + '%;background:#fff"></i></span><span class="v">' + Math.round(P.il * 100) + '%</span></div></div>' +
+    '<div class="bigwheel"><canvas width="600" height="600"></canvas></div>' +
+    '<p>ראית <b>' + history.length + '</b> חשבונות מתוך ' + N.toLocaleString('he-IL') + '. הם נמצאים ב־<b>' + P.cells + '</b> מתוך 45 האזורים של הגלגל. ' + (P.likes ? 'נתת ' + P.likes + ' לבבות. ' : 'לא נתת אף לב, ובכל זאת למדתי ממה שעצרת עליו. ') + 'עצרת בממוצע ' + (P.avgDwell / 1000).toFixed(1) + ' שניות על פוסט.</p>' +
+    '<div class="row"><button class="btn" data-act="break">לשבור את הבועה</button><button class="btn ghost" data-act="stay">להמשיך בבועה</button></div></div>';
+}
+function wireSummary(el) {
+  const P = profile();
+  log('feed_summary', { posts: history.length, top_cat: P.cats[0] ? CATS[P.cats[0][0]] : null, il: Math.round(P.il * 100), cells: P.cells, likes: P.likes, diversity: Math.round(diversity() * 100) });
+  const cv = el.querySelector('canvas'); paintWheel(cv, bigBase || (bigBase = makeBase(600)));
+  el.querySelector('[data-act="break"]').onclick = () => { mode = 'break'; log('feed_break', {}); go(el); };
+  el.querySelector('[data-act="stay"]').onclick = () => { log('feed_stay', {}); go(el); };
+}
+let bigBase = null;
+function go(el) { const nx = el.nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth' }); else { addPost(); el.nextElementSibling && el.nextElementSibling.scrollIntoView({ behavior: 'smooth' }); } }
+
+/* ---------- start ---------- */
+fetch('accounts.json').then(r => r.json()).then(rows => {
+  ACC = rows.map(r => ({ u: r[0], n: r[1], f: r[2], r: r[3], k: r[4], c: r[5], p: r[6] }));
+  N = ACC.length; MAXF = ACC[0].f;
+  let i = 0; for (const a of ACC) if (a.c === 'IL') ilRank.set(a.u, ++i);
+  byCat = CATS.map((_, k) => ACC.filter(a => a.k === k));
+  baseLayer = makeBase(360);
+  $('loading').remove();
+  log('feed_start', { w: innerWidth, h: innerHeight, touch: matchMedia('(hover: none)').matches });
+  addPost(); addPost(); updateMeter(); drawMini(ACC[0]);
+}).catch(() => { $('loading').textContent = 'לא הצלחתי לטעון את הנתונים.'; });
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { const nx = current && current.nextElementSibling; if (nx) { e.preventDefault(); nx.scrollIntoView({ behavior: 'smooth' }); } }
+  if (e.key === 'ArrowUp' || e.key === 'PageUp') { const pv = current && current.previousElementSibling; if (pv) { e.preventDefault(); pv.scrollIntoView({ behavior: 'smooth' }); } }
+});
+}
+</script>
+</body>
+</html>
