@@ -72,7 +72,7 @@ body.full .legend2{display:flex}
 .tag.self{border-color:var(--mint);color:var(--mint)}
 .tag.out{border-color:var(--mint);color:var(--mint);border-style:dashed}
 .head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
-.orbw{width:118px;height:118px;display:grid;place-items:center;position:relative;cursor:pointer}
+.orbw{width:96px;height:96px;display:grid;place-items:center;position:relative;cursor:pointer}
 .orb{border-radius:50%;display:grid;place-items:center;box-shadow:0 0 40px -10px var(--c)}
 .orb svg{width:var(--is);height:var(--is)}
 .orb{position:relative;overflow:hidden}
@@ -86,6 +86,12 @@ body.full .legend2{display:flex}
 .who{margin:0;font-size:14.5px}
 .meta{margin:0;color:var(--muted);font-size:13px}
 .meta .f{color:var(--text);font-weight:700;direction:ltr;unicode-bidi:isolate}
+.fol{display:grid;gap:4px;justify-items:center;text-align:center;margin-top:-2px}
+.fol .num{font:700 clamp(38px,11vw,52px)/1 "Rubik",sans-serif;direction:ltr;letter-spacing:-.01em}
+.fol .num small{font:500 .38em "Heebo",sans-serif;color:var(--muted);margin-inline-start:6px;letter-spacing:0}
+.fol .scale{width:min(320px,90%);height:8px;border-radius:999px;background:var(--line);overflow:hidden;direction:ltr}
+.fol .scale i{display:block;height:100%;border-radius:inherit}
+.fol .sl{font-size:12.5px;color:var(--muted);text-wrap:balance}.fol .sl b{color:var(--text)}
 .cap{color:var(--muted);margin:0;font-size:14px;text-align:center;text-wrap:balance}
 .cap b{color:var(--text)}
 .near{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
@@ -360,7 +366,7 @@ function caption(a, prev) {
 function makePost(a, pmode, rsn) {
   seen.add(a.u); posts++; lastAdded = a;
   const prev = history.length ? history[history.length - 1].a : null;
-  const d = 34 + Math.sqrt(a.f / MAXF) * 84, col = CCOL[a.k];
+  const d = 30 + Math.sqrt(a.f / MAXF) * 66, col = CCOL[a.k];
   const near = neighbours(a, 3);
   const el = document.createElement('section');
   el.className = 'post'; el.dataset.mode = pmode; el.dataset.reason = rsn;
@@ -369,8 +375,10 @@ function makePost(a, pmode, rsn) {
       '<span class="tag ' + ({ rank: '', fy: 'fy', self: 'self', break: 'out', cat: 'cat', size: 'size' })[pmode] + '"></span>' +
       '<div class="head"><div class="orbw"><span class="orb" style="width:' + d + 'px;height:' + d + 'px;--is:' + Math.round(d * .42) + 'px;--c:' + col + ';background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),' + col + '">' + iconSvg(a.k) + avImg(a, 'av') + '</span>' +
         '<svg class="burst" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>' +
-        '<div class="info"><p class="name"></p><p class="who"></p><p class="meta"><span class="f">' + fmt(a.f) + '</span> עוקבים · ' + rankTxt(a) + (SCOPE === 'il' ? ' · ' + a.r.toLocaleString('he-IL') + ' בעולם' : '') + '</p></div></div>' +
-      '<p class="cap">' + caption(a, prev) + '</p>' +
+        '<div class="info"><p class="name"></p><p class="who"></p><p class="meta">' + rankTxt(a) + (SCOPE === 'il' ? ' · ' + a.r.toLocaleString('he-IL') + ' בעולם' : '') + '</p></div></div>' +
+      '<div class="fol"><div class="num"><span style="color:' + col + '">' + fmt(a.f) + '</span><small>עוקבים</small></div>' +
+        '<div class="scale" title="בסולם לוגריתמי, מול החשבון הגדול ביותר"><i style="width:' + Math.max(3, Math.round((Math.log10(Math.max(a.f, 1e3)) - 3) / (Math.log10(MAXF) - 3) * 100)) + '%;background:' + col + '"></i></div>' +
+        '<span class="sl">' + (a.f >= MAXF ? 'הגדול ביותר במפה' : 'פי ' + (MAXF / a.f >= 10 ? Math.round(MAXF / a.f).toLocaleString('he-IL') : (MAXF / a.f).toFixed(1)) + ' פחות מ־' + esc(short(ACC[0].n, 16))) + ' · ' + caption(a, prev) + '</span></div>' +
       (near.length ? '<div class="near"><span>לידו במפה:</span>' + near.map((b, i) => '<button type="button" data-i="' + i + '">' + (AV.has(b.u.toLowerCase()) ? avImg(b, 'nav') : '<i style="background:' + CCOL[b.k] + '"></i>') + '</button>').join('') + '</div>' : '') +
       '<div class="acts"><a class="prof-link" target="_blank" rel="noopener">לפרופיל באינסטגרם ↗</a><button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>' +
     '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑ · לחיצה כפולה = לב</div>' : '');
@@ -600,6 +608,10 @@ function draw() {
   // fog
   if (!showAll) for (const r of REG.keys()) { const [k, t] = r.split(':').map(Number); sector(g, k, t, revealed.has(r) ? 'rgba(12,17,36,.12)' : 'rgba(12,17,36,.74)'); }
   if (!showAll) for (const r of revealed) { const [k, t] = r.split(':').map(Number); sector(g, k, t, CCOL[k] + '14'); }
+  // every sector keeps a faint tint of its category colour, even in the fog
+  for (let k = 0; k < 9; k++) { const R0 = S / 2 * .96 * cam.s, [cx0, cy0] = toScreen(0, 0), a0 = k / 9 * Math.PI * 2 - Math.PI / 2, a1 = (k + 1) / 9 * Math.PI * 2 - Math.PI / 2;
+    g.beginPath(); g.moveTo(cx0, cy0); g.arc(cx0, cy0, R0, a0, a1); g.closePath(); g.fillStyle = CCOL[k] + (showAll ? '0c' : '16'); g.fill();
+    g.beginPath(); g.arc(cx0, cy0, R0 - 1.5, a0 + .01, a1 - .01); g.strokeStyle = CCOL[k]; g.globalAlpha = .7; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
   g.restore();
   // grid
   g.strokeStyle = 'rgba(141,149,184,.22)'; g.lineWidth = 1;
@@ -610,10 +622,18 @@ function draw() {
     g.font = '500 ' + Math.max(9, Math.round(S / 46)) + 'px Rubik,Heebo,sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(232,235,247,.7)';
     for (const t of [8, 7, 6, 5, 4]) { const r0 = t === 8 ? 0 : radOf(t + 1) * R, r1 = radOf(t) * R; g.fillText(TIER_R[t], cx + 4, cy - (r0 + r1) / 2); }
   }
-  // category labels on the rim
-  g.font = '500 ' + Math.max(10, Math.round(S / 34)) + 'px Rubik,Heebo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let k = 0; k < 9; k++) { const an = (k + .5) / 9 * Math.PI * 2 - Math.PI / 2, rr = Math.min(R * .88, R - 12); const x = cx + Math.cos(an) * rr, y = cy + Math.sin(an) * rr; if (x < 0 || y < 0 || x > S || y > S) continue; g.fillStyle = CCOL[k]; g.globalAlpha = .85; g.fillText(CSH[k], x, y); }
-  g.globalAlpha = 1;
+  // category labels: along each sector's middle line, at the farthest point that is still inside the frame
+  const fs = Math.max(11, Math.round(S / 30)); g.font = '500 ' + fs + 'px Rubik,Heebo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = 0; k < 9; k++) {
+    const an = (k + .5) / 9 * Math.PI * 2 - Math.PI / 2, ca = Math.cos(an), sa = Math.sin(an), tw = g.measureText(CSH[k]).width / 2 + 8, m = fs;
+    let pos = null;
+    for (let f = .9; f >= .1; f -= .04) { const x = cx + ca * R * f, y = cy + sa * R * f; if (x > tw && x < S - tw && y > m + 22 && y < S - m - 30) { pos = [x, y]; break; } }
+    if (!pos) continue;
+    const [x, y] = pos, w = tw * 2, h = fs + 8;
+    g.fillStyle = 'rgba(12,17,36,.78)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h / 2, w, h, h / 2) : g.rect(x - w / 2, y - h / 2, w, h); g.fill();
+    g.strokeStyle = CCOL[k]; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = CCOL[k]; g.fillText(CSH[k], x, y + 1);
+  }
   // path of what you saw
   const P = history.map(h => toScreen(...wpos(h.a)));
   if (P.length > 1) { g.strokeStyle = 'rgba(232,235,247,.28)'; g.lineWidth = 1.4; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
