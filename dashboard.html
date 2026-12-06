@@ -152,6 +152,7 @@ td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="netmap.js"></script>
 <script src="feedviz.js"></script>
+<script src="questions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -226,7 +227,8 @@ function renderFeed(){
     [Math.round(avg(x => x.st.n ? x.st.you / x.st.n * 100 : 0)) + '%', 'מהפוסטים בחרו בעצמם'],
     [Math.round(avg(x => x.st.last)) + '%', 'גיוון בסוף הריצה'],
     [used(x => x.r.taps > 0) + '%', 'לחצו על המפה'],
-    [used(x => (x.r.choices || []).some(c => c.steer !== 'algo')) + '%', 'בחרו כיוון בעצמם']
+    [used(x => (x.r.choices || []).some(c => c.steer !== 'algo')) + '%', 'בחרו כיוון בעצמם'],
+    [(() => { const q = FR.flatMap(r => r.quiz || []); return q.length ? pct(q.filter(x => x.correct).length, q.length) + '%' : '–'; })(), 'צדקו בשאלות בפיד']
   ];
   $('fkpis').innerHTML = kp.map(k => '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + k[1] + '</span></div>').join('');
   $('fcurves').innerHTML = FeedViz.curveSvg(FR.map(r => ({ views: r.views, focus: r.session === fsel }))) + FeedViz.legend();
@@ -241,7 +243,9 @@ function renderFeed(){
   $('frunT').textContent = 'ריצה מ־' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (r.touch ? 'טלפון' : 'מחשב') + ' · ' + (r.scope === 'il' ? 'ישראל' : 'עולם');
   const extra = '<h3>מה עשו עם החופש לבחור</h3><p class="fv-sub">' +
     'לחיצות על המפה: <b style="color:#e8ebf7">' + (r.taps || 0) + '</b> · קפיצות לשכנים ולגילויים: <b style="color:#e8ebf7">' + (r.jumps || 0) + '</b> · "קח אותי לשם": <b style="color:#e8ebf7">' + (r.discover_go || 0) + '</b> מתוך ' + (r.discovers || 0) + ' גילויים · "גלה הכל": <b style="color:#e8ebf7">' + (r.show_all || 0) + '</b> · מאחורי הקלעים: <b style="color:#e8ebf7">' + (r.bts || 0) + '</b> · אזורים שנפתחו: <b style="color:#e8ebf7">' + (r.regions || 0) + '</b></p>' +
-    ((r.choices || []).length ? '<p class="fv-sub">בחירות כיוון: ' + r.choices.map(c => 'אחרי פוסט ' + c.pos + ': <b style="color:#e8ebf7">' + ST[c.steer] + '</b>').join(' · ') + '</p>' : '');
+    ((r.choices || []).length ? '<p class="fv-sub">בחירות כיוון: ' + r.choices.map(c => 'אחרי פוסט ' + c.pos + ': <b style="color:#e8ebf7">' + ST[c.steer] + '</b>').join(' · ') + '</p>' : '') +
+    ((r.quiz || []).length ? '<h3>שאלות מהחידון בתוך הפיד</h3><p class="fv-sub">' + r.quiz.filter(x => x.correct).length + ' נכונות מתוך ' + r.quiz.length + ' · "הראה לי על המפה": <b style="color:#e8ebf7">' + (r.quiz_map || 0) + '</b></p><ol class="fv-list">' +
+      r.quiz.map(x => { const q = (window.QUESTIONS || [])[x.q] || {}; return '<li><span class="i">' + (x.correct ? '✓' : '✗') + '</span><span class="n">' + esc(q.q || ('שאלה ' + (x.q + 1))) + '</span><span class="m" style="border-color:#8d95b8;color:#8d95b8">' + esc(((q.o || [])[x.pick] || [''])[0]) + '</span><span class="d"></span><span class="s">' + ((x.ms || 0) / 1000).toFixed(1) + 's</span></li>'; }).join('') + '</ol>' : '');
   $('frun').innerHTML = FeedViz.runHtml(r.views, { extra });
 }
 
