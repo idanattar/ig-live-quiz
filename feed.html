@@ -234,7 +234,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6 >= 100 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1).replace(/\.0$/, '')) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
 const short = (s, n) => { s = String(s || '').split('|')[0].trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-const RANKED = 6, SUMMARY_AT = 30, DISC_EVERY = 5;
+const RANKED = 3, SUMMARY_AT = 30, DISC_EVERY = 5;
 
 /* ---------- scope: world or Israel ---------- */
 const SCOPE = new URLSearchParams(location.search).get('scope') === 'il' ? 'il' : 'world';
@@ -426,7 +426,12 @@ function dropAhead() {
   }
   const posts_ = [...feed.children].filter(x => x._a); lastAdded = posts_.length ? posts_[posts_.length - 1]._a : null;
 }
+// the first posts: names everyone knows and likes, from three different worlds
+const OPENER = SCOPE === 'il' ? ['gal_gadot', 'noakirel', 'natalieportman'] : ['leomessi', 'taylorswift', 'natgeo'];
+const OPEN_SET = new Set(OPENER);
+const FIRST_Q = SCOPE === 'il' ? 3 : 0;   // an easy, fun first question, right after post 2
 function nextAccount() {
+  while (mode === 'rank' && OPENER.length) { const u = OPENER.shift(), a = ACC.find(x => x.u === u); if (a && !seen.has(a.u)) return a; }
   if (explore) { const a = aroundNext(); if (a) { explore.n++; return a; } }
   if (mode !== 'rank' && steer !== 'algo') { const a = steerNext(); if (a) return a; }
   if (mode === 'rank') { while (rankPtr < ACC.length && seen.has(ACC[rankPtr].u)) rankPtr++; if (rankPtr < ACC.length) return ACC[rankPtr++]; }
@@ -498,7 +503,7 @@ function addPost() {
     ex ? 'סביב ' + ex.label + ' · ' + CATS[ex.k]
     : st === 'cat' ? 'לפי תחום שבחרת · ' + CATS[a.k] + ' · ליד ' + short(anchor.n, 16)
     : st === 'size' ? 'לפי עוקבים שבחרת · סביב ' + fmt(anchor.f) + ' (כמו ' + short(anchor.n, 14) + ')'
-    : mode === 'rank' ? 'לפי הדירוג · ' + rankTxt(a) : reason(a));
+    : mode === 'rank' ? (OPEN_SET.has(a.u) ? 'פותחים עם מוכרים · ' : 'לפי הדירוג · ') + rankTxt(a) : reason(a));
   feed.appendChild(el); io.observe(el);
 }
 /* you choose: insert right after the current post and go there */
@@ -581,10 +586,11 @@ function showScore(pts, fromEl) {
   if (bestStart > 0 && score > bestStart && !recordShown) { recordShown = true; log('feed_record', { score, prev: bestStart }); return true; }
   return false;
 }
+let firstQDone = false;
 function nextQuestion(force) {
   if (!QS.length) return null;
   if (force && qOrder && !qOrder.length) qOrder = null;
-  if (!qOrder) { const pool = SCOPE === 'il' ? IL_QS.slice() : QS.map((_, i) => i); for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; } qOrder = pool; }
+  if (!qOrder) { const pool = SCOPE === 'il' ? IL_QS.slice() : QS.map((_, i) => i); for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; } if (!firstQDone && pool.includes(FIRST_Q)) { pool.splice(pool.indexOf(FIRST_Q), 1); pool.unshift(FIRST_Q); } qOrder = pool; }
   return qOrder.length ? qOrder.shift() : null;
 }
 const qval = (t, v) => v == null ? '' : t.pct ? v + '%' : t.cnt ? v.toLocaleString('he-IL') + ' חשבונות' : t.unit ? v + ' ' + t.unit : fmt(v);
@@ -758,6 +764,7 @@ feed.addEventListener('scroll', () => { if (feed.scrollTop + feed.clientHeight *
 function more() {
   const n0 = feed.children.length;
   for (let i = 0, tries = 0; i < 2 || (feed.children.length - n0 < 2 && tries < 12); i++, tries++) {
+    if (!firstQDone && posts === 2 && feed.lastElementChild && !feed.lastElementChild.dataset.sys) { const qi = nextQuestion(); firstQDone = true; if (qi != null) { sysCard('quiz', qi); continue; } }
     if (posts >= RANKED && mode === 'rank' && !explore) { sysCard('takeover'); mode = 'fy'; continue; }
     if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (quizAt ? quizAt + 8 : RANKED + 2)) { const qi = nextQuestion(); if (qi != null) { sysCard('quiz', qi); continue; } quizAt = posts; }
     if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (choiceAt ? choiceAt + 8 : RANKED + 5)) { sysCard('choice'); continue; }
