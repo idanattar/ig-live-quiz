@@ -602,14 +602,14 @@ function quizCard(el, qi, mi) {
   el.querySelector('h2').textContent = t.q;
   el.querySelectorAll('.qopt').forEach((b, n) => { b.querySelector('.row1 span').textContent = opts[n].o[0]; });
   el.querySelector('.qfact').innerHTML = t.f;   // facts are our own text from questions.js
-  const t0 = performance.now();
+  el._t0 = 0;   // the clock starts when the card is on screen, not when it was built
   el.querySelectorAll('.qopt').forEach(b => b.onclick = () => {
     if (el.classList.contains('qdone')) return;
     const pick = +b.dataset.i, ok = pick === t.a;
     el.classList.add('qdone');
     el.querySelectorAll('.qopt').forEach(x => { const i = +x.dataset.i; if (i === t.a) x.classList.add('right'); else if (i === pick) x.classList.add('wrong'); });
     requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.qopt .bar i').forEach(i => i.style.width = i.dataset.w + '%')));
-    const ms = Math.round(performance.now() - t0);
+    const ms = Math.round(performance.now() - (el._t0 || performance.now()));
     answered++;
     let line;
     if (ok) {
@@ -742,6 +742,7 @@ const io = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting && e.intersectionRatio >= .6 && e.target !== current) {
     closeCurrent();
     current = e.target; currentAt = performance.now();
+    if (current.classList.contains('quiz') && !current._t0) current._t0 = currentAt;
     if (HL && HL.card !== current) clearHighlight();
     if (current.dataset.sys === 'mend' && marathon && !marathon.done) {
       marathon.done = true;
