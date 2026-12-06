@@ -232,11 +232,11 @@ function renderFeed(){
   ];
   $('fkpis').innerHTML = kp.map(k => '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + k[1] + '</span></div>').join('');
   $('fcurves').innerHTML = FeedViz.curveSvg(FR.map(r => ({ views: r.views, focus: r.session === fsel }))) + FeedViz.legend();
-  $('ftable').innerHTML = '<thead><tr><th>ריצה</th><th>מכשיר</th><th>עולם/ישראל</th><th>פוסטים</th><th>בחרו בעצמם</th><th>גיוון בסוף</th><th>לחיצות במפה</th><th>בחירות כיוון</th><th>לבבות</th><th>שבר בועה</th></tr></thead><tbody>' +
+  $('ftable').innerHTML = '<thead><tr><th>ריצה</th><th>מכשיר</th><th>עולם/ישראל</th><th>פוסטים</th><th>בחרו בעצמם</th><th>גיוון בסוף</th><th>לחיצות במפה</th><th>בחירות כיוון</th><th>לבבות</th><th>ניקוד שאלות</th><th>שבר בועה</th></tr></thead><tbody>' +
     S.map(({ r, st }) => { const d = new Date(r.started);
       return '<tr class="' + (r.session === fsel ? 'sel' : '') + '"><td><button type="button" data-s="' + esc(r.session) + '">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '</button></td>' +
         '<td>' + (r.touch ? 'טלפון' : 'מחשב') + '</td><td>' + (r.scope === 'il' ? 'ישראל' : 'עולם') + '</td><td class="n">' + st.n + '</td><td class="n">' + pct(st.you, st.n) + '%</td><td class="n">' + st.last + '%</td>' +
-        '<td class="n">' + (r.taps || 0) + '</td><td class="n">' + (r.choices || []).length + '</td><td class="n">' + st.likes + '</td><td>' + (r.broke ? 'כן' : '–') + '</td></tr>'; }).join('') + '</tbody>';
+        '<td class="n">' + (r.taps || 0) + '</td><td class="n">' + (r.choices || []).length + '</td><td class="n">' + st.likes + '</td><td class="n">' + ((r.quiz || []).length ? (r.quiz || []).reduce((s2, x) => s2 + (x.points || 0), 0).toLocaleString('he-IL') : '–') + '</td><td>' + (r.broke ? 'כן' : '–') + '</td></tr>'; }).join('') + '</tbody>';
   $('ftable').querySelectorAll('button[data-s]').forEach(b => b.onclick = () => { fsel = b.dataset.s; renderFeed(); $('frunT').scrollIntoView({ behavior: 'smooth' }); });
   const r = FR.find(x => x.session === fsel); if (!r) return;
   const d = new Date(r.started), ST = { algo: 'שהאלגוריתם יחליט', cat: 'לפי תחום', size: 'לפי כמות עוקבים' };
@@ -244,7 +244,7 @@ function renderFeed(){
   const extra = '<h3>מה עשו עם החופש לבחור</h3><p class="fv-sub">' +
     'לחיצות על המפה: <b style="color:#e8ebf7">' + (r.taps || 0) + '</b> · קפיצות לשכנים ולגילויים: <b style="color:#e8ebf7">' + (r.jumps || 0) + '</b> · "קח אותי לשם": <b style="color:#e8ebf7">' + (r.discover_go || 0) + '</b> מתוך ' + (r.discovers || 0) + ' גילויים · "גלה הכל": <b style="color:#e8ebf7">' + (r.show_all || 0) + '</b> · מאחורי הקלעים: <b style="color:#e8ebf7">' + (r.bts || 0) + '</b> · אזורים שנפתחו: <b style="color:#e8ebf7">' + (r.regions || 0) + '</b></p>' +
     ((r.choices || []).length ? '<p class="fv-sub">בחירות כיוון: ' + r.choices.map(c => 'אחרי פוסט ' + c.pos + ': <b style="color:#e8ebf7">' + ST[c.steer] + '</b>').join(' · ') + '</p>' : '') +
-    ((r.quiz || []).length ? '<h3>שאלות מהחידון בתוך הפיד</h3><p class="fv-sub">' + r.quiz.filter(x => x.correct).length + ' נכונות מתוך ' + r.quiz.length + ' · "הראה לי על המפה": <b style="color:#e8ebf7">' + (r.quiz_map || 0) + '</b></p><ol class="fv-list">' +
+    ((r.quiz || []).length ? '<h3>שאלות מהחידון בתוך הפיד</h3><p class="fv-sub">' + r.quiz.filter(x => x.correct).length + ' נכונות מתוך ' + r.quiz.length + ' · ניקוד <b style="color:#f3b860">' + r.quiz.reduce((s2, x) => s2 + (x.points || 0), 0).toLocaleString('he-IL') + '</b> · "הראה לי על המפה": <b style="color:#e8ebf7">' + (r.quiz_map || 0) + '</b></p><ol class="fv-list">' +
       r.quiz.map(x => { const q = (window.QUESTIONS || [])[x.q] || {}; return '<li><span class="i">' + (x.correct ? '✓' : '✗') + '</span><span class="n">' + esc(q.q || ('שאלה ' + (x.q + 1))) + '</span><span class="m" style="border-color:#8d95b8;color:#8d95b8">' + esc(((q.o || [])[x.pick] || [''])[0]) + '</span><span class="d"></span><span class="s">' + ((x.ms || 0) / 1000).toFixed(1) + 's</span></li>'; }).join('') + '</ol>' : '');
   $('frun').innerHTML = FeedViz.runHtml(r.views, { extra });
 }

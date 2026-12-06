@@ -42,6 +42,15 @@ body.full .legend2{display:flex}
 .sheet .dash{display:inline-flex;align-items:center;min-height:44px;color:#ff8fd0;text-decoration:none;font-size:14px}
 @media (min-width:920px){.sheet .pane{inset:0 auto 0 0;width:min(620px,100%);max-height:none;border-radius:0;border-top:0;border-inline-start:1px solid var(--line)}}
 .choice .card{border-color:var(--g2)}
+.score{position:absolute;top:8px;left:10px;z-index:2;display:grid;justify-items:start;gap:0;background:rgba(20,26,51,.92);border:1px solid #f3b860;border-radius:14px;padding:4px 12px;min-width:76px}
+.score span{font-size:11px;color:#f3b860}
+.score b{font:700 18px "Rubik",sans-serif;direction:ltr;font-variant-numeric:tabular-nums}
+.score.pop{animation:spop .6s ease}
+@keyframes spop{30%{transform:scale(1.18);box-shadow:0 0 24px rgba(243,184,96,.6)}}
+.fly{position:fixed;z-index:30;pointer-events:none;font:700 clamp(34px,10vw,48px) "Rubik",sans-serif;direction:ltr;color:#f3b860;text-shadow:0 2px 18px rgba(243,184,96,.6);animation:fly 1.3s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes fly{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160px) scale(1)}}
+.qpts{display:none;margin:0;font:500 15px "Rubik","Heebo",sans-serif;color:#f3b860;text-align:center}
+.qdone .qpts{display:block}
 .quiz .card{border-color:#f3b860;gap:8px;padding:16px 14px}
 .quiz h2{font-size:clamp(19px,5vw,23px)!important}
 .quiz .tag{border-color:#f3b860;color:#f3b860}
@@ -67,7 +76,7 @@ body.full .legend2{display:flex}
 .choices button[aria-pressed="true"]{border-color:var(--g2);box-shadow:0 0 0 1px var(--g2)}
 .choices button:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
 .tag.cat{border-color:#f3b860;color:#f3b860}.tag.size{border-color:#e8ebf7;color:#e8ebf7}
-.exp{position:absolute;top:8px;inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 20px);display:none;align-items:center;gap:8px;font-size:12.5px;color:var(--mint);background:rgba(20,26,51,.92);border:1px solid var(--mint);border-radius:999px;padding:4px 6px 4px 12px}
+.exp{position:absolute;top:52px;inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 20px);display:none;align-items:center;gap:8px;font-size:12.5px;color:var(--mint);background:rgba(20,26,51,.92);border:1px solid var(--mint);border-radius:999px;padding:4px 6px 4px 12px}
 .exp.on{display:flex}
 .exp.hl{border-color:#f3b860;color:#f3b860;z-index:3}.exp.hl button{background:#f3b860}
 .exp button{font:inherit;font-size:12.5px;color:#0c1124;background:var(--mint);border:0;border-radius:999px;min-height:30px;padding:0 12px;cursor:pointer}
@@ -181,7 +190,7 @@ body:not(.liked) .post.early .heart svg{animation:hb 1.6s ease-in-out infinite}
   </div>
   <button class="all" id="allBtn" type="button" aria-pressed="false">גלה הכל</button>
 </header>
-<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div><div class="exp hl" id="hlp"><span id="hlLab"></span><button type="button" id="hlX">סגור</button></div></div>
+<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><div class="score" id="score" aria-live="polite"><span>ניקוד</span><b id="scoreN">0</b></div><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div><div class="exp hl" id="hlp"><span id="hlLab"></span><button type="button" id="hlX">סגור</button></div></div>
 <main class="scroller" id="feed" aria-label="פיד"></main>
 <div class="loading" id="loading">טוען…</div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="pane"><div class="bar2"><h2 id="sheetT">מאחורי הקלעים</h2><button class="x" id="sheetX" type="button">סגור</button></div><div id="sheetBody"></div><a class="dash" href="dashboard.html#feed">כל הריצות של כולם, בדשבורד ←</a></div></div>
@@ -324,7 +333,7 @@ function flush(final) {
   try { fetch(window.SUPABASE_URL + '/rest/v1/events', { method: 'POST', keepalive: !!final, body, headers: { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' } }).catch(() => {}); } catch (e) {}
 }
 setInterval(flush, 5000);
-addEventListener('pagehide', () => { closeCurrent(); log('feed_end', { posts, mode, regions: revealed.size }); flush(true); });
+addEventListener('pagehide', () => { closeCurrent(); log('feed_end', { posts, mode, regions: revealed.size, score, answered, correct: correctN }); flush(true); });
 
 /* ---------- neighbours ---------- */
 function neighbours(a, n) {
@@ -489,6 +498,30 @@ const QHL = {   // what "show me on the map" highlights for each question
 };
 const IL_QS = [2, 3, 4];
 let qOrder = null, quizAt = 0;
+let score = 0, streak = 0, answered = 0, correctN = 0, best = 0;
+try { best = +localStorage.getItem('igf-best-' + SCOPE) || 0; } catch (e) {}
+const bestStart = best; let recordShown = false;
+function award(ms) {
+  streak++;
+  const speed = Math.round(500 * Math.max(0, 1 - ms / 15000));
+  const mult = Math.min(2.5, 1 + .5 * (streak - 1));
+  const pts = Math.round((500 + speed) * mult / 10) * 10;
+  score += pts;
+  return { pts, speed, mult };
+}
+function showScore(pts, fromEl) {
+  $('scoreN').textContent = score.toLocaleString('he-IL');
+  const c = $('score'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  if (pts) {
+    const r = fromEl.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'fly'; f.textContent = '+' + pts.toLocaleString('he-IL');
+    f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + r.height / 2) + 'px';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1400);
+  }
+  if (score > best) { best = score; try { localStorage.setItem('igf-best-' + SCOPE, String(best)); } catch (e) {} }
+  if (bestStart > 0 && score > bestStart && !recordShown) { recordShown = true; log('feed_record', { score, prev: bestStart }); return true; }
+  return false;
+}
 function nextQuestion() {
   if (!QS.length) return null;
   if (!qOrder) { const pool = SCOPE === 'il' ? IL_QS.slice() : QS.map((_, i) => i); for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; } qOrder = pool; }
@@ -503,7 +536,7 @@ function quizCard(el, qi) {
   el.classList.add('quiz'); el.dataset.q = qi;
   el.innerHTML = '<div class="card"><span class="tag">שאלה מהחידון</span><h2></h2><div class="qopts">' +
     opts.map(x => '<button type="button" class="qopt" data-i="' + x.i + '"><span class="row1"><span></span><span class="v">' + esc(qval(t, x.o[1])) + '</span></span><span class="bar"><i data-w="' + (x.o[1] ? (x.o[1] / max * 100).toFixed(1) : 0) + '"></i></span></button>').join('') +
-    '</div><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div></div>';
+    '</div><p class="qpts"></p><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div></div>';
   el.querySelector('h2').textContent = t.q;
   el.querySelectorAll('.qopt').forEach((b, n) => { b.querySelector('.row1 span').textContent = opts[n].o[0]; });
   el.querySelector('.qfact').innerHTML = t.f;   // facts are our own text from questions.js
@@ -514,7 +547,20 @@ function quizCard(el, qi) {
     el.classList.add('qdone');
     el.querySelectorAll('.qopt').forEach(x => { const i = +x.dataset.i; if (i === t.a) x.classList.add('right'); else if (i === pick) x.classList.add('wrong'); });
     requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.qopt .bar i').forEach(i => i.style.width = i.dataset.w + '%')));
-    log('feed_quiz', { q: qi, pick, correct: ok, ms: Math.round(performance.now() - t0), pos: history.length });
+    const ms = Math.round(performance.now() - t0);
+    answered++;
+    let line;
+    if (ok) {
+      correctN++;
+      const w = award(ms), rec = showScore(w.pts, b);
+      line = '+' + w.pts.toLocaleString('he-IL') + ' נקודות · מהירות +' + w.speed + (w.mult > 1 ? ' · רצף ×' + w.mult : '') + (rec ? ' · שיא חדש!' : '');
+      log('feed_quiz', { q: qi, pick, correct: true, ms, pos: history.length, points: w.pts, streak, score });
+    } else {
+      const lost = streak; streak = 0; showScore(0, b);
+      line = 'לא הפעם' + (lost > 1 ? ' · הרצף של ' + lost + ' נשבר' : '') + ' · הנכונה מסומנת בירוק';
+      log('feed_quiz', { q: qi, pick, correct: false, ms, pos: history.length, points: 0, streak: 0, score });
+    }
+    el.querySelector('.qpts').textContent = line;
     const card = el.querySelector('.card'); setTimeout(() => card.scrollTo({ top: card.scrollHeight, behavior: 'smooth' }), 350);
   });
   el.querySelector('[data-act=map]').onclick = () => { log('feed_quiz_map', { q: qi }); showHighlight(qi); };
@@ -684,6 +730,7 @@ function openSheet() {
   const views = history.map(h => ({ name: h.a.n, u: h.a.u, cat: h.a.k, country: h.a.c, rank: h.a.r, mode: h.mode, dwell: h.dwell, like: h.like, reason: h.reason }));
   const extra = '<h3>מה שהאלגוריתם שומר עליך</h3><p class="fv-sub">הניקוד שהוא נותן לכל דבר, לפי העצירות והלבבות שלך. ככה הוא מחליט מה תראה.</p>' +
     '<div class="fv-bars">' + Object.entries(aff.cat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => '<div><span>' + CATS[k] + '</span><span class="b"><i style="width:' + Math.max(2, Math.min(100, v * 12)) + '%;background:' + (v >= 0 ? CCOL[k] : '#4a5070') + '"></i></span><span class="v">' + v.toFixed(1) + '</span></div>').join('') + '</div>' +
+    (answered ? '<p class="fv-sub" style="margin-top:4px">שאלות בפיד: <b style="color:#e8ebf7">' + correctN + '/' + answered + '</b> נכונות · ניקוד <b style="color:#f3b860">' + score.toLocaleString('he-IL') + '</b> · רצף נוכחי ' + streak + ' · השיא שלך ' + best.toLocaleString('he-IL') + '</p>' : '') +
     '<p class="fv-sub" style="margin-top:4px">איך אתה מנווט עכשיו: <b style="color:#e8ebf7">' + (explore ? 'סביב נקודה שבחרת במפה' : STEER[steer].t) + '</b> · אזורים שגילית: <b style="color:#e8ebf7">' + revealed.size + '/' + REG.size + '</b></p>';
   $('sheetBody').innerHTML = views.length ? FeedViz.runHtml(views, { extra }) : '<p style="color:#8d95b8">עוד אין מה להראות. גלול כמה פוסטים וחזור.</p>';
   $('sheet').classList.add('on'); $('sheetX').focus();
@@ -840,6 +887,7 @@ function summaryHtml() {
     '<div class="prof">' + P.cats.slice(0, 4).map(([k, v]) => '<div class="r"><span>' + CATS[k] + '</span><span class="b"><i style="width:' + Math.round(v / P.n * 100) + '%;background:' + CCOL[k] + '"></i></span><span class="v">' + Math.round(v / P.n * 100) + '%</span></div>').join('') +
     (SCOPE === 'world' ? '<div class="r"><span>מישראל</span><span class="b"><i style="width:' + Math.round(P.il * 100) + '%;background:#fff"></i></span><span class="v">' + Math.round(P.il * 100) + '%</span></div>' : '') + '</div>' +
     '<div class="twin"><figure><canvas width="420" height="420" data-w="algo"></canvas><figcaption>מה שהאלגוריתם בחר: <b>' + P.algo + '</b></figcaption></figure><figure><canvas width="420" height="420" data-w="self"></canvas><figcaption>מה שגילית בעצמך: <b>' + P.self + '</b></figcaption></figure></div>' +
+    (answered ? '<p>שאלות בפיד: <b>' + correctN + '/' + answered + '</b> נכונות · ניקוד <b>' + score.toLocaleString('he-IL') + '</b>' + (best ? ' · השיא שלך: ' + best.toLocaleString('he-IL') : '') + '</p>' : '') +
     '<p>גילית <b>' + revealed.size + '</b> מתוך ' + REG.size + ' אזורים במפה' + (SCOPE === 'il' ? ' של ישראל' : '') + '. ' + (P.self ? 'מתוכם, ' + new Set(history.filter(h => h.mode === 'self').map(h => regOf(h.a))).size + ' בזכות הסקרנות שלך.' : 'לא לחצת אף פעם על המפה. כל מה שראית, האלגוריתם בחר.') + '</p>' +
     '<div class="row"><button class="btn" data-act="break">לשבור את הבועה</button><button class="btn ghost" data-act="stay">להמשיך בבועה</button></div></div>';
 }
