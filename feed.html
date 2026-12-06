@@ -366,7 +366,9 @@ const T0 = performance.now();
 const sid = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);   // one id per run (every load or world/Israel switch)
 const trackOn = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(window.SUPABASE_URL || '') && !/YOUR-/.test(window.SUPABASE_KEY || '');
 let Q = [];
-function log(type, d) { Q.push({ session: sid, type, account: (d && d.u) || null, detail: d || {}, ms: Math.round(performance.now() - T0) }); if (Q.length >= 15) flush(); }
+// "me" device mark: ?me=idan once on your own phone; ?me=0 clears it. Only hides runs in the dashboard, never deletes.
+const ME = (() => { try { const v = new URLSearchParams(location.search).get('me'); if (v === 'idan') localStorage.setItem('igf-me', '1'); else if (v === '0') localStorage.removeItem('igf-me'); return localStorage.getItem('igf-me') === '1'; } catch (e) { return false; } })();
+function log(type, d) { d = d || {}; if (ME) d.test = true; Q.push({ session: sid, type, account: d.u || null, detail: d, ms: Math.round(performance.now() - T0) }); if (Q.length >= 15) flush(); }
 function flush(final) {
   if (!trackOn || !Q.length) { Q = []; return; }
   const body = JSON.stringify(Q); Q = [];

@@ -94,6 +94,7 @@ td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
     </nav>
 
     <div id="feedTab" class="hidden" style="display:grid;gap:22px">
+      <label id="testTg" style="display:none;font-size:13px;opacity:.8;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="testCb"> <span></span></label>
       <div class="kpis" id="fkpis"></div>
       <section class="panel">
         <h2>עקומות הבועה של כולם</h2>
@@ -205,12 +206,17 @@ function setTab(t){
   if (t === 'feed') feedLoad().catch(e => alertFoot(e.message)); else if (D) render();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+document.addEventListener('change', e => { if (e.target.id === 'testCb') { showTests = e.target.checked; FR = showTests ? FR_ALL : FR_ALL.filter(r => !r.test); if (!FR.some(r => r.session === fsel)) fsel = FR.length ? FR[0].session : null; renderFeed(); } });
 
 /* ---------- feed tab ---------- */
+let FR_ALL = [], showTests = false;
 async function feedLoad(){
   const { data, error } = await sb.rpc('feed_runs', { p_key: KEY, p_limit: 60 });
   if (error) throw error;
-  FR = (data || []).map(r => ({ ...r, views: r.views || [] }));
+  FR_ALL = (data || []).map(r => ({ ...r, views: r.views || [] }));
+  const nt = FR_ALL.filter(r => r.test).length;
+  $('testTg').style.display = nt ? '' : 'none'; $('testTg').querySelector('span').textContent = 'הצג את הריצות שלי (' + nt + ')';
+  FR = showTests ? FR_ALL : FR_ALL.filter(r => !r.test);
   if (!fsel || !FR.some(r => r.session === fsel)) fsel = FR.length ? FR[0].session : null;
   renderFeed();
 }
