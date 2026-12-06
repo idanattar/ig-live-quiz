@@ -69,6 +69,7 @@ body.full .legend2{display:flex}
 .tag.cat{border-color:#f3b860;color:#f3b860}.tag.size{border-color:#e8ebf7;color:#e8ebf7}
 .exp{position:absolute;top:8px;inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 20px);display:none;align-items:center;gap:8px;font-size:12.5px;color:var(--mint);background:rgba(20,26,51,.92);border:1px solid var(--mint);border-radius:999px;padding:4px 6px 4px 12px}
 .exp.on{display:flex}
+.exp.hl{border-color:#f3b860;color:#f3b860;z-index:3}.exp.hl button{background:#f3b860}
 .exp button{font:inherit;font-size:12.5px;color:#0c1124;background:var(--mint);border:0;border-radius:999px;min-height:30px;padding:0 12px;cursor:pointer}
 .logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .meters{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin-inline-start:auto}
@@ -180,7 +181,7 @@ body:not(.liked) .post.early .heart svg{animation:hb 1.6s ease-in-out infinite}
   </div>
   <button class="all" id="allBtn" type="button" aria-pressed="false">גלה הכל</button>
 </header>
-<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div></div>
+<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div><div class="exp hl" id="hlp"><span id="hlLab"></span><button type="button" id="hlX">סגור</button></div></div>
 <main class="scroller" id="feed" aria-label="פיד"></main>
 <div class="loading" id="loading">טוען…</div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="pane"><div class="bar2"><h2 id="sheetT">מאחורי הקלעים</h2><button class="x" id="sheetX" type="button">סגור</button></div><div id="sheetBody"></div><a class="dash" href="dashboard.html#feed">כל הריצות של כולם, בדשבורד ←</a></div></div>
@@ -530,17 +531,22 @@ function showHighlight(qi) {
   const byK = {}; list.forEach(a => byK[a.k] = (byK[a.k] || 0) + 1);
   $('legend2').innerHTML = '<span style="width:100%;text-align:center;color:#e8ebf7;font-weight:500"></span>' + Object.entries(byK).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<span><i style="background:' + CCOL[k] + '"></i>' + CATS[k] + ' ' + n.toLocaleString('he-IL') + '</span>').join('');
   $('legend2').firstChild.textContent = spec.t + ' · ' + list.length.toLocaleString('he-IL') + ' חשבונות';
-  setFull(true);
+  HL.card = current;
+  $('hlLab').textContent = spec.t + ' · ' + list.length.toLocaleString('he-IL');
+  $('hlp').classList.add('on'); $('exp').classList.remove('on');
   if (list.length && list.length < ACC.length) {
     const P = list.map(wpos), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const span = Math.max(x1 - x0, y1 - y0, .25);
     camT = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: Math.max(1, Math.min(3.2, 1.5 / span)) };
-  }
+  } else camT = { x: 0, y: 0, s: 1 };
   $('maphint').textContent = 'המפה מציגה רק את מה שהשאלה עסקה בו';
 }
 function clearHighlight() {
   if (!HL) return; HL = null;
+  $('hlp').classList.remove('on'); if (explore) $('exp').classList.add('on');
+  $('maphint').textContent = explore ? 'לחיצה על נקודה אחרת מזיזה את המרכז' : 'לחץ על נקודה במפה כדי לגלול סביבה';
+  if (focusA) reveal(focusA); else focusAll();
   $('legend2').innerHTML = CATS.map((c, k) => '<span><i style="background:' + CCOL[k] + '"></i>' + c + ' ' + byCat[k].length.toLocaleString('he-IL') + '</span>').join('');
 }
 
@@ -621,6 +627,7 @@ const io = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting && e.intersectionRatio >= .6 && e.target !== current) {
     closeCurrent();
     current = e.target; currentAt = performance.now();
+    if (HL && HL.card !== current) clearHighlight();
     if (current._a) reveal(current._a); else focusAll();
     if ([...feed.children].indexOf(current) >= feed.children.length - 2) more();
   }
@@ -668,10 +675,11 @@ function setFull(on) {
   $('allBtn').setAttribute('aria-pressed', String(on)); $('allBtn').textContent = on ? 'חזרה לפיד' : 'גלה הכל';
   $('maphint').textContent = on ? 'כל ' + N.toLocaleString('he-IL') + ' החשבונות. לחיצה על נקודה: גלילה סביבה' : (explore ? 'לחיצה על נקודה אחרת מזיזה את המרכז' : 'לחץ על נקודה במפה כדי לגלול סביבה');
   if (on) { camT = { x: 0, y: 0, s: 1 }; log('feed_show_all', { seen: history.length, regions: revealed.size }); }
-  else { if (HL) { log('feed_quiz_map_back', { q: HL.qi }); clearHighlight(); } if (focusA) reveal(focusA); }
+  else if (focusA) reveal(focusA);
   requestAnimationFrame(sizeMap);
 }
 $('allBtn').onclick = () => setFull(!showAll);
+$('hlX').onclick = () => { log('feed_quiz_map_close', { q: HL && HL.qi }); clearHighlight(); };
 function openSheet() {
   const views = history.map(h => ({ name: h.a.n, u: h.a.u, cat: h.a.k, country: h.a.c, rank: h.a.r, mode: h.mode, dwell: h.dwell, like: h.like, reason: h.reason }));
   const extra = '<h3>מה שהאלגוריתם שומר עליך</h3><p class="fv-sub">הניקוד שהוא נותן לכל דבר, לפי העצירות והלבבות שלך. ככה הוא מחליט מה תראה.</p>' +
@@ -705,12 +713,12 @@ function draw() {
   const g = cv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, S, S);
   const R = S / 2 * .96 * cam.s, [cx, cy] = toScreen(0, 0);
   g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
-  if (showAll && HL) { g.globalAlpha = .35; g.drawImage(base, cx - R / .96, cy - R / .96, 2 * R / .96, 2 * R / .96); g.globalAlpha = 1; }
+  if (HL) { g.globalAlpha = .35; g.drawImage(base, cx - R / .96, cy - R / .96, 2 * R / .96, 2 * R / .96); g.globalAlpha = 1; }
   else if (showAll) { if (!baseC) baseC = makeBaseColor(); g.drawImage(baseC, cx - R / .96, cy - R / .96, 2 * R / .96, 2 * R / .96); }
   else g.drawImage(base, cx - R / .96, cy - R / .96, 2 * R / .96, 2 * R / .96);
   // fog
-  if (!showAll) for (const r of REG.keys()) { const [k, t] = r.split(':').map(Number); sector(g, k, t, revealed.has(r) ? 'rgba(12,17,36,.12)' : 'rgba(12,17,36,.74)'); }
-  if (!showAll) for (const r of revealed) { const [k, t] = r.split(':').map(Number); sector(g, k, t, CCOL[k] + '14'); }
+  if (!showAll && !HL) for (const r of REG.keys()) { const [k, t] = r.split(':').map(Number); sector(g, k, t, revealed.has(r) ? 'rgba(12,17,36,.12)' : 'rgba(12,17,36,.74)'); }
+  if (!showAll && !HL) for (const r of revealed) { const [k, t] = r.split(':').map(Number); sector(g, k, t, CCOL[k] + '14'); }
   // every sector keeps a faint tint of its category colour, even in the fog
   for (let k = 0; k < 9; k++) { const R0 = S / 2 * .96 * cam.s, [cx0, cy0] = toScreen(0, 0), a0 = k / 9 * Math.PI * 2 - Math.PI / 2, a1 = (k + 1) / 9 * Math.PI * 2 - Math.PI / 2;
     g.beginPath(); g.moveTo(cx0, cy0); g.arc(cx0, cy0, R0, a0, a1); g.closePath(); g.fillStyle = CCOL[k] + (showAll ? '0c' : '16'); g.fill();
@@ -739,10 +747,10 @@ function draw() {
   }
   // path of what you saw
   const P = history.map(h => toScreen(...wpos(h.a)));
-  if (P.length > 1) { g.strokeStyle = 'rgba(232,235,247,.28)'; g.lineWidth = 1.4; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
-  history.forEach((h, i) => { const [x, y] = P[i]; g.fillStyle = CCOL[h.a.k]; g.beginPath(); g.arc(x, y, h.like ? 5.5 : 3.2, 0, Math.PI * 2); g.fill(); if (h.mode === 'self') { g.strokeStyle = '#4fd1a5'; g.lineWidth = 1.5; g.stroke(); } });
+  if (!HL && P.length > 1) { g.strokeStyle = 'rgba(232,235,247,.28)'; g.lineWidth = 1.4; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+  if (!HL) history.forEach((h, i) => { const [x, y] = P[i]; g.fillStyle = CCOL[h.a.k]; g.beginPath(); g.arc(x, y, h.like ? 5.5 : 3.2, 0, Math.PI * 2); g.fill(); if (h.mode === 'self') { g.strokeStyle = '#4fd1a5'; g.lineWidth = 1.5; g.stroke(); } });
   // question highlight: only the accounts the question was about, coloured by category, biggest named
-  if (showAll && HL) {
+  if (HL) {
     const big = HL.list.length > 600 ? 1.6 : HL.list.length > 150 ? 2.6 : 4;
     for (const a of HL.list) { const [x, y] = toScreen(...wpos(a)); g.fillStyle = CCOL[a.k]; g.beginPath(); g.arc(x, y, big, 0, Math.PI * 2); g.fill(); }
     g.font = '500 ' + Math.max(11, Math.round(S / 36)) + 'px Rubik,Heebo,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0c1124';
@@ -771,7 +779,7 @@ function draw() {
     g.fillStyle = '#4fd1a5'; g.beginPath(); g.arc(ex, ey, 3.5, 0, Math.PI * 2); g.fill();
   }
   // current + neighbours
-  if (focusA) {
+  if (focusA && !HL) {
     const [x, y] = toScreen(...wpos(focusA));
     focusNear.forEach(b => { const [bx, by] = toScreen(...wpos(b)); g.strokeStyle = 'rgba(232,235,247,.6)'; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x, y); g.lineTo(bx, by); g.stroke(); g.setLineDash([]); g.fillStyle = '#e8ebf7'; g.beginPath(); g.arc(bx, by, 2.6, 0, Math.PI * 2); g.fill(); });
     g.fillStyle = CCOL[focusA.k]; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
@@ -781,6 +789,7 @@ function draw() {
   }
 }
 function reveal(a) {
+  if (HL) return;
   const r = regOf(a), isNew = !revealed.has(r);
   revealed.add(r);
   if (isNew) log('feed_reveal', { region: r, size: (REG.get(r) || []).length, how: current && current.dataset.mode });
