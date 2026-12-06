@@ -32,6 +32,8 @@ body.full .scroller{visibility:hidden}
 body.full .legend2{display:flex}
 .legend2 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px}
 .bts{position:absolute;bottom:6px;left:10px;z-index:2;font:500 12.5px "Rubik","Heebo",sans-serif;color:var(--text);background:rgba(20,26,51,.92);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 12px;cursor:pointer}
+.bts.qq{left:auto;right:10px;border-color:#f3b860;color:#f3b860}
+.mres{font-size:16px!important;color:var(--text)!important}
 .bts:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(6,9,20,.7);display:none}
 .sheet.on{display:block}
@@ -190,7 +192,7 @@ body:not(.liked) .post.early .heart svg{animation:hb 1.6s ease-in-out infinite}
   </div>
   <button class="all" id="allBtn" type="button" aria-pressed="false">גלה הכל</button>
 </header>
-<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><div class="score" id="score" aria-live="polite"><span>ניקוד</span><b id="scoreN">0</b></div><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div><div class="exp hl" id="hlp"><span id="hlLab"></span><button type="button" id="hlX">סגור</button></div></div>
+<div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><button class="bts qq" id="qqBtn" type="button">חידון מהיר</button><div class="score" id="score" aria-live="polite"><span>ניקוד</span><b id="scoreN">0</b></div><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div><div class="exp hl" id="hlp"><span id="hlLab"></span><button type="button" id="hlX">סגור</button></div></div>
 <main class="scroller" id="feed" aria-label="פיד"></main>
 <div class="loading" id="loading">טוען…</div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="pane"><div class="bar2"><h2 id="sheetT">מאחורי הקלעים</h2><button class="x" id="sheetX" type="button">סגור</button></div><div id="sheetBody"></div><a class="dash" href="dashboard.html#feed">כל הריצות של כולם, בדשבורד ←</a></div></div>
@@ -494,9 +496,24 @@ const QHL = {   // what "show me on the map" highlights for each question
   8: { t: 'החשבונות מאוסטריה, לפי תחום', f: a => a.c === 'AT' },
   9: { t: 'החשבונות מקנדה, לפי תחום', f: a => a.c === 'CA' },
   10: { t: '60 החשבונות הגדולים', f: a => a.r <= 60 },
-  11: { t: '100 החשבונות הגדולים', f: a => a.r <= 100 }
+  11: { t: '100 החשבונות הגדולים', f: a => a.r <= 100 },
+  12: { t: 'קבוצות וארגוני ספורט מעל 30M', f: a => a.k === 2 && !a.p && a.f >= 3e7 },
+  13: { t: 'ספורטאים מעל 50M', f: a => a.k === 2 && a.p && a.f >= 5e7 },
+  14: { t: 'מותגים מעל 20M', f: a => (a.k === 3 || a.k === 4) && !a.p && a.f >= 2e7 },
+  15: { t: 'החשבונות מארה״ב', f: a => a.c === 'US' },
+  16: { t: 'החשבונות מהודו', f: a => a.c === 'IN' },
+  17: { t: 'החשבונות מבריטניה', f: a => a.c === 'GB' },
+  18: { t: '1,000 החשבונות הגדולים', f: a => a.r <= 1000 },
+  19: { t: 'כל החשבונות, לפי תחום', f: () => true },
+  20: { t: 'כל החשבונות של אנשים', f: a => !!a.p },
+  21: { t: 'החשבונות מקוריאה', f: a => a.c === 'KR' },
+  22: { t: 'החשבונות מהודו', f: a => a.c === 'IN' },
+  23: { t: 'המוזיקה הישראלית', f: a => a.c === 'IL' && a.k === 0 },
+  24: { t: 'הספורט הישראלי', f: a => a.c === 'IL' && a.k === 2 },
+  25: { t: 'יוצרי התוכן', f: a => a.k === 7 },
+  26: { t: 'המדיה', f: a => a.k === 6 }
 };
-const IL_QS = [2, 3, 4];
+const IL_QS = [2, 3, 4, 23, 24];
 let qOrder = null, quizAt = 0;
 let score = 0, streak = 0, answered = 0, correctN = 0, best = 0;
 try { best = +localStorage.getItem('igf-best-' + SCOPE) || 0; } catch (e) {}
@@ -522,19 +539,22 @@ function showScore(pts, fromEl) {
   if (bestStart > 0 && score > bestStart && !recordShown) { recordShown = true; log('feed_record', { score, prev: bestStart }); return true; }
   return false;
 }
-function nextQuestion() {
+function nextQuestion(force) {
   if (!QS.length) return null;
+  if (force && qOrder && !qOrder.length) qOrder = null;
   if (!qOrder) { const pool = SCOPE === 'il' ? IL_QS.slice() : QS.map((_, i) => i); for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; } qOrder = pool; }
   return qOrder.length ? qOrder.shift() : null;
 }
-const qval = (t, v) => v == null ? '' : t.pct ? v + '%' : t.cnt ? v + ' חשבונות' : fmt(v);
-function quizCard(el, qi) {
+const qval = (t, v) => v == null ? '' : t.pct ? v + '%' : t.cnt ? v.toLocaleString('he-IL') + ' חשבונות' : t.unit ? v + ' ' + t.unit : fmt(v);
+let marathon = null;   // { left, n, correct, points, best }
+function quizCard(el, qi, mi) {
   const t = QS[qi];
   // three options: the right one and the first two wrong ones, in the original order
-  let wrong = 0; const opts = t.o.map((o, i) => ({ o, i })).filter(x => x.i === t.a || wrong++ < 2);
+  const keepWrong = t.o.map((o, i) => ({ o, i })).filter(x => x.i !== t.a).sort((x, y) => (y.o[1] || 0) - (x.o[1] || 0)).slice(0, 2).map(x => x.i);
+  const opts = t.o.map((o, i) => ({ o, i })).filter(x => x.i === t.a || keepWrong.includes(x.i));
   const max = Math.max(...opts.map(x => x.o[1] || 0));
   el.classList.add('quiz'); el.dataset.q = qi;
-  el.innerHTML = '<div class="card"><span class="tag">שאלה מהחידון</span><h2></h2><div class="qopts">' +
+  el.innerHTML = '<div class="card"><span class="tag">' + (mi ? 'חידון מהיר · ' + mi + '/7' : 'שאלה מהחידון') + '</span><h2></h2><div class="qopts">' +
     opts.map(x => '<button type="button" class="qopt" data-i="' + x.i + '"><span class="row1"><span></span><span class="v">' + esc(qval(t, x.o[1])) + '</span></span><span class="bar"><i data-w="' + (x.o[1] ? (x.o[1] / max * 100).toFixed(1) : 0) + '"></i></span></button>').join('') +
     '</div><p class="qpts"></p><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div></div>';
   el.querySelector('h2').textContent = t.q;
@@ -554,13 +574,15 @@ function quizCard(el, qi) {
       correctN++;
       const w = award(ms), rec = showScore(w.pts, b);
       line = '+' + w.pts.toLocaleString('he-IL') + ' נקודות · מהירות +' + w.speed + (w.mult > 1 ? ' · רצף ×' + w.mult : '') + (rec ? ' · שיא חדש!' : '');
-      log('feed_quiz', { q: qi, pick, correct: true, ms, pos: history.length, points: w.pts, streak, score });
+      log('feed_quiz', { q: qi, pick, correct: true, ms, pos: history.length, points: w.pts, streak, score, marathon: !!mi });
+      if (mi && marathon) { marathon.correct++; marathon.points += w.pts; marathon.best = Math.max(marathon.best, streak); }
     } else {
       const lost = streak; streak = 0; showScore(0, b);
       line = 'לא הפעם' + (lost > 1 ? ' · הרצף של ' + lost + ' נשבר' : '') + ' · הנכונה מסומנת בירוק';
-      log('feed_quiz', { q: qi, pick, correct: false, ms, pos: history.length, points: 0, streak: 0, score });
+      log('feed_quiz', { q: qi, pick, correct: false, ms, pos: history.length, points: 0, streak: 0, score, marathon: !!mi });
     }
     el.querySelector('.qpts').textContent = line;
+    if (mi && marathon) marathon.n++;
     const card = el.querySelector('.card'); setTimeout(() => card.scrollTo({ top: card.scrollHeight, behavior: 'smooth' }), 350);
   });
   el.querySelector('[data-act=map]').onclick = () => { log('feed_quiz_map', { q: qi }); showHighlight(qi); };
@@ -597,7 +619,7 @@ function clearHighlight() {
 }
 
 /* ---------- system cards ---------- */
-function sysCard(kind, extra) {
+function sysCard(kind, extra, after) {
   const el = document.createElement('section'); el.className = 'post sys' + (kind === 'discover' ? ' disc' : ''); el.dataset.sys = kind;
   if (kind === 'takeover') el.innerHTML = '<div class="card"><span class="tag fy">האלגוריתם</span><h2>עד עכשיו ראית את העולם לפי הדירוג.</h2><p>מכאן אני מחליט מה תראה, לפי מה שאתה עוצר עליו, מסמן בלב או מדלג עליו.</p><p><b>לחיצה כפולה על פוסט</b> נותנת לב למי שאתה אוהב או מכיר, וזה מה שהכי משפיע עליי.</p><p><b>אבל המפה שלמעלה שלך.</b> לחיצה על נקודה במפה, או על שם ב"לידו במפה", והפיד יגלול סביבה, באותו תחום, מהקרוב לרחוק.</p></div>';
   else if (kind === 'discover') { if (!extra) return; el.innerHTML = '<div class="card"><span class="tag">גילית</span><h2></h2><p></p>' + (extra.go ? '<button class="btn mint" type="button">קח אותי לשם</button>' : '') + '<p class="tip">טיפ: לחיצה כפולה על פוסט = לב למי שאתה אוהב או מכיר</p>' + '</div>'; el.querySelector('h2').textContent = extra.t; el.querySelector('p').innerHTML = extra.d; if (extra.go) el.querySelector('.btn').onclick = () => { log('feed_discover_go', { kind: extra.kind }); jump(extra.go(), 'discover', 'בחרת: מהגילוי "' + short(extra.t, 26) + '"'); }; log('feed_discover', { kind: extra.kind }); }
@@ -616,10 +638,12 @@ function sysCard(kind, extra) {
       const nx = el.nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth' });
     });
   }
-  else if (kind === 'quiz') { quizCard(el, extra); quizAt = posts; }
+  else if (kind === 'quiz') { quizCard(el, extra.qi != null ? extra.qi : extra, extra.mi); if (!extra.mi) quizAt = posts; }
+  else if (kind === 'mend') { el.classList.add('quiz'); el.innerHTML = '<div class="card"><span class="tag">חידון מהיר</span><h2>סיימת!</h2><p class="mres"></p><button class="btn" type="button">חזרה לפיד</button></div>'; el.querySelector('.btn').onclick = () => { const nx = el.nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth' }); else { more(); const n2 = el.nextElementSibling; if (n2) n2.scrollIntoView({ behavior: 'smooth' }); } }; }
   else if (kind === 'summary') el.innerHTML = summaryHtml();
   else if (kind === 'hearts') el.innerHTML = heartsHtml();
-  feed.appendChild(el); io.observe(el);
+  if (after) feed.insertBefore(el, after.nextSibling); else feed.appendChild(el);
+  io.observe(el);
   if (kind === 'summary') wireSummary(el);
   if (kind === 'hearts') drawHearts(el);
 }
@@ -674,6 +698,11 @@ const io = new IntersectionObserver(entries => {
     closeCurrent();
     current = e.target; currentAt = performance.now();
     if (HL && HL.card !== current) clearHighlight();
+    if (current.dataset.sys === 'mend' && marathon && !marathon.done) {
+      marathon.done = true;
+      current.querySelector('.mres').innerHTML = '<b>' + marathon.correct + ' מתוך ' + marathon.n + '</b> נכונות · <b style="color:#f3b860">+' + marathon.points.toLocaleString('he-IL') + '</b> נקודות' + (marathon.best > 1 ? ' · רצף שיא ×' + marathon.best : '') + '<br>הניקוד שלך עכשיו: ' + score.toLocaleString('he-IL');
+      log('feed_marathon_end', { answered: marathon.n, correct: marathon.correct, points: marathon.points, best_streak: marathon.best });
+    }
     if (current._a) reveal(current._a); else focusAll();
     if ([...feed.children].indexOf(current) >= feed.children.length - 2) more();
   }
@@ -681,8 +710,8 @@ const io = new IntersectionObserver(entries => {
 function more() {
   for (let i = 0; i < 2; i++) {
     if (posts >= RANKED && mode === 'rank' && !explore) { sysCard('takeover'); mode = 'fy'; continue; }
-    if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (choiceAt ? choiceAt + 8 : RANKED + 3)) { sysCard('choice'); continue; }
-    if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (quizAt ? quizAt + 7 : RANKED + 6)) { const qi = nextQuestion(); if (qi != null) { sysCard('quiz', qi); continue; } quizAt = posts; }
+    if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (quizAt ? quizAt + 8 : RANKED + 2)) { const qi = nextQuestion(); if (qi != null) { sysCard('quiz', qi); continue; } quizAt = posts; }
+    if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (choiceAt ? choiceAt + 8 : RANKED + 5)) { sysCard('choice'); continue; }
     if (posts >= SUMMARY_AT && !summaryShown) { summaryShown = true; sysCard('summary'); sysCard('hearts'); i++; continue; }
     if (mode !== 'rank' && posts > RANKED && (posts - RANKED) % DISC_EVERY === 0 && feed.lastElementChild && !feed.lastElementChild.dataset.sys) { const d = discovery(); if (d) { sysCard('discover', d); continue; } }
     addPost();
@@ -737,6 +766,18 @@ function openSheet() {
   log('feed_bts', { posts: views.length });
 }
 $('btsBtn').onclick = openSheet;
+$('qqBtn').onclick = () => {
+  if (!QS.length) return;
+  if (marathon && marathon.n < 7) { const f = feed.querySelector('.post.quiz[data-mi]:not(.qdone)'); if (f) { f.scrollIntoView({ behavior: 'smooth' }); return; } }
+  if (HL) clearHighlight(); if (showAll) setFull(false);
+  dropAhead();
+  marathon = { n: 0, correct: 0, points: 0, best: 0, score0: score };
+  log('feed_marathon_start', { pos: history.length });
+  let ref = current || feed.lastElementChild;
+  for (let i = 1; i <= 7; i++) { const qi = nextQuestion(true); if (qi == null) break; sysCard('quiz', { qi, mi: i }, ref); ref = ref.nextElementSibling; ref.dataset.mi = i; }
+  sysCard('mend', null, ref);
+  const first = current ? current.nextElementSibling : feed.firstElementChild; if (first) first.scrollIntoView({ behavior: 'smooth' });
+};
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
 addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.remove('on'); });
@@ -799,7 +840,9 @@ function draw() {
   // question highlight: only the accounts the question was about, coloured by category, biggest named
   if (HL) {
     const big = HL.list.length > 600 ? 1.6 : HL.list.length > 150 ? 2.6 : 4;
-    for (const a of HL.list) { const [x, y] = toScreen(...wpos(a)); g.fillStyle = CCOL[a.k]; g.beginPath(); g.arc(x, y, big, 0, Math.PI * 2); g.fill(); }
+    const mx = HL.max || (HL.max = Math.max(...HL.list.map(a => a.f), 1)), dense = HL.list.length > 600 ? .45 : 1;
+    const rOf = a => Math.max(1.3, Math.min(14, (1.3 + 11 * Math.sqrt(a.f / mx)) * dense));
+    for (const a of HL.list.slice().sort((p, q) => q.f - p.f)) { const [x, y] = toScreen(...wpos(a)); g.fillStyle = CCOL[a.k]; g.globalAlpha = .85; g.beginPath(); g.arc(x, y, rOf(a), 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
     g.font = '500 ' + Math.max(11, Math.round(S / 36)) + 'px Rubik,Heebo,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0c1124';
     const boxes = [], lh = Math.max(11, Math.round(S / 36)) + 4;
     const labelled = HL.list.filter(a => HL.labels.has(a.u)).sort((p, q) => q.f - p.f);
