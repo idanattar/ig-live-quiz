@@ -104,7 +104,9 @@ body.full .legend2{display:flex}
 .tag.fy{border-color:transparent;color:#fff;background:var(--grad)}
 .tag.self{border-color:var(--mint);color:var(--mint)}
 .tag.out{border-color:var(--mint);color:var(--mint);border-style:dashed}
-.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.head .heart{align-self:center;margin-inline-start:-4px;color:var(--mut,#9aa)}
+.head .heart svg{width:30px;height:30px}
 .orbw{width:96px;height:96px;display:grid;place-items:center;position:relative;cursor:pointer}
 .orb{border-radius:50%;display:grid;place-items:center;box-shadow:0 0 40px -10px var(--c)}
 .orb svg{width:var(--is);height:var(--is)}
@@ -448,12 +450,12 @@ function makePost(a, pmode, rsn) {
       '<span class="tag ' + ({ rank: '', fy: 'fy', self: 'self', break: 'out', cat: 'cat', size: 'size' })[pmode] + '"></span>' +
       '<div class="head"><div class="orbw"><span class="orb" style="width:' + d + 'px;height:' + d + 'px;--is:' + Math.round(d * .42) + 'px;--c:' + col + ';background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),' + col + '">' + iconSvg(a.k) + avImg(a, 'av') + '</span>' +
         '<svg class="burst" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>' +
-        '<div class="info"><p class="name"></p><p class="who"></p><p class="meta">' + rankTxt(a) + (SCOPE === 'il' ? ' · ' + a.r.toLocaleString('he-IL') + ' בעולם' : '') + '</p></div></div>' +
+        '<div class="info"><p class="name"></p><p class="who"></p><p class="meta">' + rankTxt(a) + (SCOPE === 'il' ? ' · ' + a.r.toLocaleString('he-IL') + ' בעולם' : '') + '</p></div>' + '<button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button>' + '</div>' +
       '<div class="fol"><div class="num"><span style="color:' + col + '">' + fmt(a.f) + '</span><small>עוקבים</small></div>' +
         '<div class="scale" title="בסולם לוגריתמי, מול החשבון הגדול ביותר"><i style="width:' + Math.max(3, Math.round((Math.log10(Math.max(a.f, 1e3)) - 3) / (Math.log10(MAXF) - 3) * 100)) + '%;background:' + col + '"></i></div>' +
         '<span class="sl">' + (a.f >= MAXF ? 'הגדול ביותר במפה' : 'פי ' + (MAXF / a.f >= 10 ? Math.round(MAXF / a.f).toLocaleString('he-IL') : (MAXF / a.f).toFixed(1)) + ' פחות מ־' + esc(short(ACC[0].n, 16))) + ' · ' + caption(a, prev) + '</span></div>' +
       (near.length ? '<div class="near"><span>לידו במפה:</span>' + near.map((b, i) => '<button type="button" data-i="' + i + '">' + (AV.has(b.u.toLowerCase()) ? avImg(b, 'nav') : '<i style="background:' + CCOL[b.k] + '"></i>') + '</button>').join('') + '</div>' : '') +
-      '<div class="acts"><a class="prof-link" target="_blank" rel="noopener">לפרופיל באינסטגרם ↗</a><button class="heart" aria-pressed="false" aria-label="לב"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>' +
+      '<div class="acts"><a class="prof-link" target="_blank" rel="noopener">לפרופיל באינסטגרם ↗</a></div>' +
       (posts <= 3 ? '<p class="lhint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#hg)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>לחיצה כפולה על הפוסט = לב, למי שאתה אוהב או מכיר</p>' : '') +
     '</div>' + (posts === 1 ? '<div class="swipe">גלול למעלה ↑</div>' : '');
   el.querySelector('.tag').textContent = rsn;
