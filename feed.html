@@ -33,6 +33,8 @@ body.full .legend2{display:flex}
 .legend2 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px}
 .bts{position:absolute;bottom:6px;left:10px;z-index:2;font:500 12.5px "Rubik","Heebo",sans-serif;color:var(--text);background:rgba(20,26,51,.92);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 12px;cursor:pointer}
 .qqgo{display:block;margin:10px auto 0;background:none;border:1px solid #f3b860;color:#f3b860;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.snd{background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none;opacity:.85}
+.snd[aria-pressed=false]{opacity:.35;text-decoration:line-through}
 .bts.qq{left:auto;right:10px;border-color:#f3b860;color:#f3b860}
 .mres{font-size:16px!important;color:var(--text)!important}
 .bts:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
@@ -191,6 +193,7 @@ body:not(.liked) .post.early .heart svg{animation:hb 1.6s ease-in-out infinite}
     <div class="meter"><div class="lab"><span>רואה מהעולם</span><b id="divPct">100%</b></div><div class="bar"><i id="divBar"></i></div></div>
     <div class="meter"><div class="lab"><span>אזורים שגילית</span><b id="regPct">0/45</b></div><div class="bar"><i id="regBar"></i></div></div>
   </div>
+  <button class="snd" id="sndBtn" type="button" aria-pressed="true" aria-label="צלילים" title="צלילים">♪</button>
   <button class="all" id="allBtn" type="button" aria-pressed="false">גלה הכל</button>
 </header>
 <div class="mapbox" id="mapbox"><canvas id="map" aria-label="מפת מעגלי השפעה. לחיצה על אזור מביאה פוסט משם"></canvas><div class="maphint" id="maphint">לחץ על נקודה במפה כדי לגלול סביבה</div><button class="bts" id="btsBtn" type="button">מאחורי הקלעים</button><button class="bts qq" id="qqBtn" type="button">חידון מהיר</button><div class="score" id="score" aria-live="polite"><span>ניקוד</span><b id="scoreN">0</b></div><div class="legend2" id="legend2"></div><div class="exp" id="exp"><span id="expLab"></span><button type="button" id="expBack">חזרה לבשבילך</button></div><div class="exp hl" id="hlp"><span id="hlLab"></span><button type="button" id="hlX">סגור</button></div></div>
@@ -296,6 +299,33 @@ function learn(a, dwell, like) {
 const contrib = a => [['cat', aff.cat[a.k] || 0], ['geo', (SCOPE === 'il' ? 0 : .8) * (aff.geo[geoOf(a)] || 0)], ['tier', .5 * (aff.tier[tierOf(a.f)] || 0)], ['kind', .3 * (aff.kind[a.p] || 0)]];
 const gumbel = () => -Math.log(-Math.log(Math.random() + 1e-9) + 1e-9);
 const sample = (arr, n) => { const o = []; for (let i = 0; i < n && arr.length; i++) o.push(arr[(Math.random() * arr.length) | 0]); return o; };
+/* ---------- sound: soft, short, only on things you do. Scrolling itself is silent on purpose. ---------- */
+const Snd = (() => {
+  let ctx = null, on = true;
+  try { on = localStorage.getItem('igf-sound') !== 'off'; } catch (e) {}
+  const unlock = () => { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ctx && ctx.state === 'suspended') ctx.resume(); };
+  addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock);
+  // one soft note: sine/triangle, gentle attack, quick fade
+  function note(f, t = 0, d = .35, v = .05, type = 'sine', glide) {
+    if (!on || !ctx) return;
+    const t0 = ctx.currentTime + t, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = type; o.frequency.setValueAtTime(f, t0); if (glide) o.frequency.exponentialRampToValueAtTime(glide, t0 + d);
+    lp.type = 'lowpass'; lp.frequency.value = 2400;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+    o.connect(lp); lp.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + d + .05);
+  }
+  return {
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('igf-sound', v ? 'on' : 'off'); } catch (e) {} if (v) { unlock(); note(660, 0, .2, .035); } },
+    like:    () => { note(880, 0, .18, .045); note(1320, .04, .22, .02); },
+    correct: (streak) => { note(659, 0, .3, .045, 'triangle'); note(988, .09, .4, .04, 'triangle'); if (streak >= 3) note(1319, .18, .45, .025, 'triangle'); },
+    wrong:   () => { note(247, 0, .32, .04, 'triangle', 220); },
+    jump:    () => { note(520, 0, .25, .025, 'sine', 780); },
+    pick:    () => { note(740, 0, .07, .018); },
+    done:    () => { [523, 659, 784, 1047].forEach((f, i) => note(f, i * .09, .5, .035, 'triangle')); }
+  };
+})();
+
 function anyUnseen() {   // the feed never runs dry
   let a = sample(ACC, 400).filter(x => !seen.has(x.u)).sort((p, q) => q.f - p.f)[0] || ACC.find(x => !seen.has(x.u));
   if (!a) { const keep = new Set(history.slice(-40).map(h => h.a.u)); for (const u of [...seen]) if (!keep.has(u)) seen.delete(u); a = ACC.find(x => !seen.has(x.u)); }
@@ -440,6 +470,7 @@ function makePost(a, pmode, rsn) {
     el._like = force === undefined ? !el._like : force;
     heart.setAttribute('aria-pressed', String(el._like));
     if (el._like) { const b = el.querySelector('.burst'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); document.body.classList.add('liked'); }
+    if (el._like) Snd.like();
     log(el._like ? 'feed_like' : 'feed_unlike', { u: a.u, cat: a.k, country: a.c, rank: a.r, mode: pmode });
     draw();
   };
@@ -470,6 +501,7 @@ function addPost() {
 function jump(a, src, rsn) {
   if (!a) return;
   if (seen.has(a.u)) return;
+  Snd.jump();
   dropAhead();
   const [x, y] = wpos(a);
   startExplore(x, y, a.k, short(a.n, 18), src);
@@ -579,12 +611,14 @@ function quizCard(el, qi, mi) {
     if (ok) {
       correctN++;
       const w = award(ms), rec = showScore(w.pts, b);
+      Snd.correct(streak); if (rec) setTimeout(Snd.done, 450);
       line = '+' + w.pts.toLocaleString('he-IL') + ' נקודות · מהירות +' + w.speed + (w.mult > 1 ? ' · רצף ×' + w.mult : '') + (rec ? ' · שיא חדש!' : '');
       log('feed_quiz', { q: qi, pick, correct: true, ms, pos: history.length, points: w.pts, streak, score, marathon: !!mi });
       if (mi && marathon) { marathon.correct++; marathon.points += w.pts; marathon.best = Math.max(marathon.best, streak); }
     } else {
       const lost = streak; streak = 0; showScore(0, b);
       line = 'לא הפעם' + (lost > 1 ? ' · הרצף של ' + lost + ' נשבר' : '') + ' · הנכונה מסומנת בירוק';
+      Snd.wrong();
       log('feed_quiz', { q: qi, pick, correct: false, ms, pos: history.length, points: 0, streak: 0, score, marathon: !!mi });
     }
     el.querySelector('.qpts').textContent = line;
@@ -708,6 +742,7 @@ const io = new IntersectionObserver(entries => {
     if (current.dataset.sys === 'mend' && marathon && !marathon.done) {
       marathon.done = true;
       current.querySelector('.mres').innerHTML = '<b>' + marathon.correct + ' מתוך ' + marathon.n + '</b> נכונות · <b style="color:#f3b860">+' + marathon.points.toLocaleString('he-IL') + '</b> נקודות' + (marathon.best > 1 ? ' · רצף שיא ×' + marathon.best : '') + '<br>הניקוד שלך עכשיו: ' + score.toLocaleString('he-IL');
+      Snd.done();
       log('feed_marathon_end', { answered: marathon.n, correct: marathon.correct, points: marathon.points, best_streak: marathon.best });
     }
     if (current._a) reveal(current._a); else focusAll();
@@ -776,6 +811,8 @@ function openSheet() {
 }
 $('btsBtn').onclick = openSheet;
 $('qqBtn').onclick = () => startMarathon();
+$('sndBtn').setAttribute('aria-pressed', Snd.on);
+$('sndBtn').onclick = () => { Snd.set(!Snd.on); $('sndBtn').setAttribute('aria-pressed', Snd.on); log('feed_sound', { on: Snd.on }); };
 function startMarathon(anchorEl) {
   if (!QS.length) return;
   if (marathon && marathon.n < 7) { const f = feed.querySelector('.post.quiz[data-mi]:not(.qdone)'); if (f) { f.scrollIntoView({ behavior: 'smooth' }); return; } }
