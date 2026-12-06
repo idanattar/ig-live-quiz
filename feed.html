@@ -32,6 +32,7 @@ body.full .scroller{visibility:hidden}
 body.full .legend2{display:flex}
 .legend2 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px}
 .bts{position:absolute;bottom:6px;left:10px;z-index:2;font:500 12.5px "Rubik","Heebo",sans-serif;color:var(--text);background:rgba(20,26,51,.92);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 12px;cursor:pointer}
+.qqgo{display:block;margin:10px auto 0;background:none;border:1px solid #f3b860;color:#f3b860;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
 .bts.qq{left:auto;right:10px;border-color:#f3b860;color:#f3b860}
 .mres{font-size:16px!important;color:var(--text)!important}
 .bts:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
@@ -295,6 +296,11 @@ function learn(a, dwell, like) {
 const contrib = a => [['cat', aff.cat[a.k] || 0], ['geo', (SCOPE === 'il' ? 0 : .8) * (aff.geo[geoOf(a)] || 0)], ['tier', .5 * (aff.tier[tierOf(a.f)] || 0)], ['kind', .3 * (aff.kind[a.p] || 0)]];
 const gumbel = () => -Math.log(-Math.log(Math.random() + 1e-9) + 1e-9);
 const sample = (arr, n) => { const o = []; for (let i = 0; i < n && arr.length; i++) o.push(arr[(Math.random() * arr.length) | 0]); return o; };
+function anyUnseen() {   // the feed never runs dry
+  let a = sample(ACC, 400).filter(x => !seen.has(x.u)).sort((p, q) => q.f - p.f)[0] || ACC.find(x => !seen.has(x.u));
+  if (!a) { const keep = new Set(history.slice(-40).map(h => h.a.u)); for (const u of [...seen]) if (!keep.has(u)) seen.delete(u); a = ACC.find(x => !seen.has(x.u)); }
+  return a || null;
+}
 function recommend() {
   explored = false;
   const nfy = history.filter(h => h.mode === 'fy').length;
@@ -389,8 +395,8 @@ function dropAhead() {
 function nextAccount() {
   if (explore) { const a = aroundNext(); if (a) { explore.n++; return a; } }
   if (mode !== 'rank' && steer !== 'algo') { const a = steerNext(); if (a) return a; }
-  if (mode === 'rank') { while (rankPtr < ACC.length && seen.has(ACC[rankPtr].u)) rankPtr++; return ACC[rankPtr++]; }
-  return recommend();
+  if (mode === 'rank') { while (rankPtr < ACC.length && seen.has(ACC[rankPtr].u)) rankPtr++; if (rankPtr < ACC.length) return ACC[rankPtr++]; }
+  return recommend() || anyUnseen();
 }
 function caption(a, prev) {
   const parts = [];
@@ -556,7 +562,7 @@ function quizCard(el, qi, mi) {
   el.classList.add('quiz'); el.dataset.q = qi;
   el.innerHTML = '<div class="card"><span class="tag">' + (mi ? 'חידון מהיר · ' + mi + '/7' : 'שאלה מהחידון') + '</span><h2></h2><div class="qopts">' +
     opts.map(x => '<button type="button" class="qopt" data-i="' + x.i + '"><span class="row1"><span></span><span class="v">' + esc(qval(t, x.o[1])) + '</span></span><span class="bar"><i data-w="' + (x.o[1] ? (x.o[1] / max * 100).toFixed(1) : 0) + '"></i></span></button>').join('') +
-    '</div><p class="qpts"></p><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div></div>';
+    '</div><p class="qpts"></p><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div>' + (mi ? '' : '<button class="qqgo" type="button" data-act="qq">⚡ חידון מהיר: 7 שאלות ברצף</button>') + '</div>';
   el.querySelector('h2').textContent = t.q;
   el.querySelectorAll('.qopt').forEach((b, n) => { b.querySelector('.row1 span').textContent = opts[n].o[0]; });
   el.querySelector('.qfact').innerHTML = t.f;   // facts are our own text from questions.js
@@ -586,6 +592,7 @@ function quizCard(el, qi, mi) {
     const card = el.querySelector('.card'); setTimeout(() => card.scrollTo({ top: card.scrollHeight, behavior: 'smooth' }), 350);
   });
   el.querySelector('[data-act=map]').onclick = () => { log('feed_quiz_map', { q: qi }); showHighlight(qi); };
+  const qqb = el.querySelector('[data-act=qq]'); if (qqb) qqb.onclick = () => { log('feed_quiz_qq', { q: qi, answered: el.classList.contains('qdone') }); startMarathon(el); };
   el.querySelector('[data-act=go]').onclick = () => { const nx = el.nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth' }); };
 }
 /* the map in full view, showing only what the question was about */
@@ -707,8 +714,10 @@ const io = new IntersectionObserver(entries => {
     if ([...feed.children].indexOf(current) >= feed.children.length - 2) more();
   }
 }, { root: feed, threshold: [.6] });
+feed.addEventListener('scroll', () => { if (feed.scrollTop + feed.clientHeight * 2.5 > feed.scrollHeight) more(); }, { passive: true });
 function more() {
-  for (let i = 0; i < 2; i++) {
+  const n0 = feed.children.length;
+  for (let i = 0, tries = 0; i < 2 || (feed.children.length - n0 < 2 && tries < 12); i++, tries++) {
     if (posts >= RANKED && mode === 'rank' && !explore) { sysCard('takeover'); mode = 'fy'; continue; }
     if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (quizAt ? quizAt + 8 : RANKED + 2)) { const qi = nextQuestion(); if (qi != null) { sysCard('quiz', qi); continue; } quizAt = posts; }
     if (mode !== 'rank' && feed.lastElementChild && !feed.lastElementChild.dataset.sys && posts >= (choiceAt ? choiceAt + 8 : RANKED + 5)) { sysCard('choice'); continue; }
@@ -766,18 +775,19 @@ function openSheet() {
   log('feed_bts', { posts: views.length });
 }
 $('btsBtn').onclick = openSheet;
-$('qqBtn').onclick = () => {
+$('qqBtn').onclick = () => startMarathon();
+function startMarathon(anchorEl) {
   if (!QS.length) return;
   if (marathon && marathon.n < 7) { const f = feed.querySelector('.post.quiz[data-mi]:not(.qdone)'); if (f) { f.scrollIntoView({ behavior: 'smooth' }); return; } }
   if (HL) clearHighlight(); if (showAll) setFull(false);
   dropAhead();
   marathon = { n: 0, correct: 0, points: 0, best: 0, score0: score };
   log('feed_marathon_start', { pos: history.length });
-  let ref = current || feed.lastElementChild;
+  let ref = anchorEl || current || feed.lastElementChild;
   for (let i = 1; i <= 7; i++) { const qi = nextQuestion(true); if (qi == null) break; sysCard('quiz', { qi, mi: i }, ref); ref = ref.nextElementSibling; ref.dataset.mi = i; }
   sysCard('mend', null, ref);
-  const first = current ? current.nextElementSibling : feed.firstElementChild; if (first) first.scrollIntoView({ behavior: 'smooth' });
-};
+  const a0 = anchorEl || current; const first = a0 ? a0.nextElementSibling : feed.firstElementChild; if (first) first.scrollIntoView({ behavior: 'smooth' });
+}
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
 addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.remove('on'); });
