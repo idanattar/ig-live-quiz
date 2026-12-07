@@ -35,6 +35,13 @@
 .cline small{color:var(--muted)}
 .cline.bad{border-color:#5a3045}
 .cline.good{border-color:#2d5a4c}
+.rankbox{display:grid;gap:10px;background:var(--ink2);border:1px solid var(--g2);border-radius:18px;padding:14px}
+.rankask{font:700 20px "Rubik","Heebo",sans-serif;text-align:center;margin:0}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.slots span{border:1px dashed var(--line);border-radius:12px;min-height:54px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.2;padding:4px;color:var(--muted)}
+.slots span b{display:block;font:700 15px "Rubik",sans-serif;color:var(--text)}
+.slots span.full{border:1px solid var(--g2);color:var(--text);background:rgba(190,70,255,.12)}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;justify-self:center}
 .pulse{width:64px;height:64px;border-radius:50%;margin:0 auto;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3));animation:pl 1.4s ease-in-out infinite}
 @keyframes pl{50%{transform:scale(.7);opacity:.5}}
 </style>
@@ -61,6 +68,7 @@
   <section class="screen hidden" id="p-q">
     <div class="bar"><span id="qnum"></span><span id="qshort"></span></div>
     <p class="qtext" id="qtext"></p>
+    <div class="rankbox hidden" id="rankbox"><p class="rankask" id="rankask"></p><div class="slots" id="slots"></div><button class="reset" type="button" id="rankReset">להתחיל מחדש</button></div>
     <div class="answers" id="answers"></div>
     <p class="hint2" id="hint2"></p>
     <button class="btn confirm" id="confirm" disabled>זו הבחירה שלי</button>
@@ -144,7 +152,8 @@ function question(q){
   const t = T[q], isRank = t.kind === 'rank';
   $('qnum').textContent = 'שאלה ' + (q + 1) + ' מתוך ' + T.length; $('qshort').textContent = t.short;
   $('qtext').textContent = t.q;
-  $('hint2').textContent = isRank ? 'לחץ לפי הסדר: הראשון הוא מה שאתה הכי מבין בו. לחיצה שנייה מבטלת.' : 'לחץ כדי לסמן. אפשר להחליף.';
+  $('hint2').textContent = isRank ? '' : 'לחץ כדי לסמן. אפשר להחליף.';
+  $('rankbox').classList.toggle('hidden', !isRank);
   const box = $('answers'); box.className = 'answers';
   box.innerHTML = t.o.map((o, i) => '<button class="opt ans" type="button" data-i="' + i + '"><span class="ring">' + LET[i] + '</span><span>' + esc(o) + '</span><span></span></button>').join('');
   let sel = null, order = [], changes = 0; const t0 = performance.now();
@@ -155,7 +164,14 @@ function question(q){
       else b.classList.toggle('sel', i === sel);
     });
     $('confirm').disabled = isRank ? order.length < 3 : sel == null;
+    if (isRank) {
+      const ASK = ['מקום 1: באיזה תחום אתה <u>הכי</u> מבין?', 'מקום 2: ואחריו?', 'מקום 3: ואחריו?'];
+      $('rankask').innerHTML = order.length < 3 ? ASK[order.length] : 'מעולה! זה הדירוג שלך';
+      $('slots').innerHTML = [0, 1, 2, 3].map(k => '<span class="' + (order[k] != null ? 'full' : '') + '"><b>' + (k + 1) + '</b>' + (order[k] != null ? esc(t.o[order[k]]) : (k === 0 ? 'הכי מבין' : k === 3 ? 'הכי פחות' : '')) + '</span>').join('');
+      $('confirm').textContent = order.length < 3 ? 'עוד ' + (3 - order.length) + ' לחיצות' : 'זה הדירוג שלי';
+    } else $('confirm').textContent = 'זו הבחירה שלי';
   };
+  $('rankReset').onclick = () => { order = []; paint(); };
   btns.forEach((b, i) => b.onclick = () => {
     if (isRank) { const k = order.indexOf(i); if (k >= 0) order.splice(k); else order.push(i); if (order.length === 3) order.push([0,1,2,3].find(x => !order.includes(x))); }
     else { if (sel != null && sel !== i) changes++; sel = i; }

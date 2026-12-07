@@ -103,7 +103,7 @@ const T = window.TASTE, LET = ['א','ב','ג','ד'];
 const SCR = ['s-load','s-lobby','s-q','s-rev','s-end'];
 const show = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id));
 const pct = x => Math.round(x * 100) + '%';
-let sb, pin, q = -1, players = new Map(), timer = null, ACC = null, BYU = {}, RES = null;
+let revealing = false, sb, pin, q = -1, players = new Map(), timer = null, ACC = null, BYU = {}, RES = null;
 const fail = m => { show('s-load'); $('loadMsg').innerHTML = '<span class="err"></span>'; $('loadMsg').firstChild.textContent = m; };
 
 // ---------- the wheel (same geometry as the map) ----------
@@ -164,20 +164,23 @@ async function refreshPlayers(){
   if (q >= 0 && !$('s-q').classList.contains('hidden')) {
     const { count } = await sb.from('taste_answers').select('uid', { count: 'exact', head: true }).eq('pin', pin).eq('q', q);
     $('acount').textContent = count || 0;
+    if (players.size && count >= players.size && !revealing) { revealing = true; $('qhint').textContent = 'כולם בחרו!'; setTimeout(reveal, 900); }
   }
 }
 const setCur = cur => sb.from('games').update({ cur: Object.assign({ mode: 'taste', total: T.length }, cur) }).eq('pin', pin);
 
 async function ask(i){
-  q = i; const t = T[i];
+  q = i; revealing = false; const t = T[i];
   $('qnum').textContent = 'שאלה ' + (i + 1) + ' מתוך ' + T.length + ' · ' + t.short;
   $('qtext').textContent = t.q; $('acount').textContent = '0';
-  $('qhint').textContent = t.kind === 'rank' ? 'בטלפון: לחצו לפי הסדר, מהכי מבין להכי פחות' : t.kind === 'guess' ? 'התשובה תתגלה בסוף המשחק' : '';
+  $('qhint').innerHTML = t.kind === 'rank' ? '<b style="font-size:1.4em;color:var(--text)">זו שאלת דירוג: בטלפון לוחצים על התחומים לפי הסדר, 1 = הכי מבין</b>' : t.kind === 'guess' ? 'התשובה תתגלה בסוף המשחק' : '';
   $('qopts').innerHTML = t.o.map((o, k) => '<div class="o"><i>' + LET[k] + '</i>' + esc(o) + '</div>').join('');
   await setCur({ state: 'question', q: i });
   show('s-q');
 }
 async function reveal(){
+  if ($('s-q').classList.contains('hidden')) return;
+  revealing = true;
   const t = T[q];
   const { data } = await sb.from('taste_answers').select('a,ranking').eq('pin', pin).eq('q', q);
   const rows = data || [], counts = [0, 0, 0, 0]; rows.forEach(r => counts[r.a]++);
