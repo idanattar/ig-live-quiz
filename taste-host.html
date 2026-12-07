@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הטעם של הכיתה · מסך</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.frame{max-width:1500px;margin:0 auto}
+.screen{display:grid;gap:22px;align-content:center}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:18px}
+.huge{font-size:clamp(34px,4.4vw,64px)}
+.lob{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;align-items:center}
+#qr{background:#fff;padding:14px;border-radius:22px;line-height:0}
+.pin{font:700 clamp(60px,8vw,120px)/1 "Rubik",sans-serif;letter-spacing:.06em;direction:ltr}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names span{background:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:18px}
+.opts4{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opts4 .o{background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:22px 26px;font:500 clamp(20px,2.2vw,32px) "Rubik","Heebo",sans-serif;display:flex;gap:16px;align-items:center}
+.opts4 .o i{font-style:normal;width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:.7em;flex:none}
+.count{font:700 clamp(28px,3vw,44px) "Rubik",sans-serif}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.rev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:center}
+.rev.nomap{grid-template-columns:minmax(0,760px);justify-content:center}
+.bars{display:grid;gap:16px}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font:500 clamp(18px,1.8vw,26px) "Rubik","Heebo",sans-serif}
+.br .tr{grid-column:1/-1;height:26px;border-radius:99px;background:var(--ink2);border:1px solid var(--line);overflow:hidden}
+.br .tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.br b{direction:ltr;font-variant-numeric:tabular-nums}
+canvas.wheel{width:100%;max-width:640px;aspect-ratio:1;justify-self:center}
+.say{font:500 clamp(20px,2vw,30px)/1.35 "Rubik","Heebo",sans-serif;text-align:center;margin:0;text-wrap:balance}
+.say b{background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.steps{display:flex;gap:8px;justify-content:center}
+.steps button{font:inherit;font-size:15px;color:var(--muted);background:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer}
+.steps button[aria-current=true]{color:#fff;border-color:var(--g2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:center}
+.kp{font:700 clamp(70px,9vw,140px)/1 "Rubik",sans-serif;margin:0;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3));-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+.cap{color:var(--muted);text-align:center;margin:0;font-size:18px}
+.pair{display:grid;grid-template-columns:9em minmax(0,1fr) 3.2em;gap:6px 12px;align-items:center;font-size:18px}
+.pair .tr{height:16px;border-radius:99px;background:var(--ink2);border:1px solid var(--line);overflow:hidden}
+.pair .tr i{display:block;height:100%;border-radius:99px}
+.pair.a .tr i{background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3))}
+.pair.b .tr i{background:#5fd3c6}
+.pair b{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.leg2{display:flex;gap:18px;justify-content:center;color:var(--muted)}
+.leg2 i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+h3{font:500 22px "Rubik","Heebo",sans-serif;margin:0 0 6px}
+</style>
+</head>
+<body>
+<main class="frame">
+  <section class="screen center" id="s-load"><h1 class="huge">הטעם של הכיתה</h1><p class="muted" id="loadMsg">מתחבר…</p></section>
+
+  <section class="screen hidden" id="s-lobby">
+    <div class="top"><span>הטעם של הכיתה · 10 שאלות בלי תשובה נכונה</span><span><b id="pcount">0</b> בפנים</span></div>
+    <div class="lob">
+      <div id="qr"></div>
+      <div style="display:grid;gap:14px">
+        <h1 class="huge">סרקו ובחרו. אין תשובה נכונה.</h1>
+        <p class="muted" style="margin:0;font-size:20px">או היכנסו ל־<b id="url"></b> עם הקוד</p>
+        <div class="pin" id="pin"></div>
+        <div class="names" id="names"></div>
+      </div>
+    </div>
+    <div class="actions"><button class="btn" id="start" disabled>מתחילים</button></div>
+  </section>
+
+  <section class="screen hidden" id="s-q">
+    <div class="top"><span id="qnum"></span><span><span class="count" id="acount">0</span> / <span id="pcount2">0</span> בחרו</span></div>
+    <h1 class="huge" id="qtext" style="text-align:center"></h1>
+    <p class="cap" id="qhint"></p>
+    <div class="opts4" id="qopts"></div>
+    <div class="actions"><button class="btn" id="revealBtn">חשוף</button></div>
+  </section>
+
+  <section class="screen hidden" id="s-rev">
+    <div class="top"><span id="rnum"></span><span id="rn"></span></div>
+    <h2 style="text-align:center;font-size:clamp(26px,2.8vw,40px)" id="rtext"></h2>
+    <div class="rev" id="revGrid"><div class="bars" id="rbars"></div><canvas class="wheel" id="rwheel" width="1100" height="1100"></canvas></div>
+    <p class="say" id="rsay"></p>
+    <div class="actions"><button class="btn" id="nextBtn">הבא</button></div>
+  </section>
+
+  <section class="screen hidden" id="s-end">
+    <div class="steps" id="steps"></div>
+    <div id="endBody"></div>
+    <div class="actions"><button class="btn ghost" id="prevE">הקודם</button><button class="btn" id="nextE">הבא</button></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="taste-questions.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T = window.TASTE, LET = ['א','ב','ג','ד'];
+const SCR = ['s-load','s-lobby','s-q','s-rev','s-end'];
+const show = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id));
+const pct = x => Math.round(x * 100) + '%';
+let sb, pin, q = -1, players = new Map(), timer = null, ACC = null, BYU = {}, RES = null;
+const fail = m => { show('s-load'); $('loadMsg').innerHTML = '<span class="err"></span>'; $('loadMsg').firstChild.textContent = m; };
+
+// ---------- the wheel (same geometry as the map) ----------
+const CCOL = ['#ff5fa8','#be46ff','#4f8dff','#f3b860','#ff8a5c','#5fd3c6','#9aa4d6','#b6f06a','#8d95b8'];
+const CATS = ['מוזיקה','קולנוע','ספורט','מותגים','אופנה','ציבור','מדיה','יוצרים','אחר'];
+const LMIN = 4, LMAX = Math.log10(7e8);
+const radOf = lg => .06 + .94 * (1 - (Math.max(LMIN, Math.min(LMAX, lg)) - LMIN) / (LMAX - LMIN));
+function hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
+const angOf = a => (a.k + .06 + hash(a.u) * .88) / 9 * Math.PI * 2 - Math.PI / 2;
+const loadAcc = () => ACC ? Promise.resolve(ACC) : fetch('accounts.json').then(r => r.json()).then(raw => { ACC = raw.map(x => ({ u: x[0], n: x[1], f: x[2], r: x[3], k: x[4], c: x[5] })); ACC.forEach(a => BYU[a.u] = a); return ACC; });
+function wheel(cv, rings){   // rings: [{u, label, v}]
+  const g = cv.getContext('2d'), W = cv.width, R = W * .44, cx = W / 2, cy = W / 2;
+  g.clearRect(0, 0, W, W);
+  for (let k = 0; k < 9; k++) { const t0 = k / 9 * Math.PI * 2 - Math.PI / 2; g.strokeStyle = '#1f2542'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(t0) * R, cy + Math.sin(t0) * R); g.stroke();
+    const tm = (k + .5) / 9 * Math.PI * 2 - Math.PI / 2; g.fillStyle = CCOL[k]; g.globalAlpha = .9; g.font = '500 ' + Math.round(W * .026) + 'px Rubik, Heebo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(CATS[k], cx + Math.cos(tm) * R * 1.08, cy + Math.sin(tm) * R * 1.08); g.globalAlpha = 1; }
+  [1e5, 1e6, 1e7, 1e8].forEach(f => { g.strokeStyle = '#1a1f38'; g.beginPath(); g.arc(cx, cy, radOf(Math.log10(f)) * R, 0, 7); g.stroke(); });
+  const pos = a => { const r = radOf(Math.log10(Math.max(a.f, 1e4))) * R, t = angOf(a); return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; };
+  ACC.forEach(a => { const [x, y] = pos(a); g.globalAlpha = .28; g.fillStyle = CCOL[a.k]; g.beginPath(); g.arc(x, y, Math.max(1.3, Math.sqrt(a.f / 7e8) * W * .02), 0, 7); g.fill(); });
+  g.globalAlpha = 1;
+  const mx = Math.max(1, ...rings.map(r => r.v)), placed = [];
+  rings.slice().sort((p, q) => q.v - p.v).forEach(r => {
+    const a = BYU[r.u]; if (!a) return; const [x, y] = pos(a), rad = W * .012 + W * .05 * Math.sqrt(r.v / mx);
+    g.fillStyle = r.v ? 'rgba(255,255,255,.10)' : 'transparent'; g.strokeStyle = '#fff'; g.lineWidth = r.v ? 3.5 : 1.5; g.globalAlpha = r.v ? 1 : .45;
+    g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.stroke();
+    if (!r.v && rings.length > 4) { g.globalAlpha = 1; return; }
+    g.font = '500 ' + Math.round(W * .024) + 'px Rubik, Heebo'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = r.label + (r.v != null ? ' · ' + r.v : ''), tw = g.measureText(txt).width;
+    let ly = y - rad - W * .022; for (let k = 0; k < 8 && placed.some(p => Math.abs(p[0] - x) < (p[2] + tw) / 2 && Math.abs(p[1] - ly) < W * .03); k++) ly += (k % 2 ? -1 : 1) * W * .032 * (k + 1);
+    placed.push([x, ly, tw]);
+    g.lineWidth = 6; g.strokeStyle = '#0c1124'; g.strokeText(txt, x, ly); g.fillStyle = '#fff'; g.fillText(txt, x, ly); g.globalAlpha = 1;
+  });
+}
+
+// ---------- start ----------
+async function init(){
+  if (!window.supabase || !window.SUPABASE_URL) return fail('חסרים פרטי Supabase בקובץ config.js.');
+  sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+  let { data: { session } } = await sb.auth.getSession();
+  if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) return fail('ההתחברות נכשלה: ' + r.error.message); }
+  for (let k = 0; k < 8 && !pin; k++) {
+    const p = String(1000 + Math.floor(Math.random() * 9000));
+    const { error } = await sb.from('games').insert({ pin: p, cur: { mode: 'taste', state: 'lobby', total: T.length } });
+    if (!error) pin = p; else if (error.code !== '23505') return fail('לא הצלחתי ליצור משחק: ' + error.message);
+  }
+  if (!pin) return fail('לא נמצא קוד פנוי. רענן.');
+  const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  $('pin').textContent = pin; $('url').textContent = base.replace(/^https?:\/\//, '') + 'taste.html';
+  new QRCode($('qr'), { text: base + 'taste.html?pin=' + pin, width: 300, height: 300, colorDark: '#0c1124', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  show('s-lobby'); loadAcc();
+  timer = setInterval(refreshPlayers, 1500); refreshPlayers();
+}
+async function refreshPlayers(){
+  const { data } = await sb.from('players').select('uid,name').eq('pin', pin);
+  (data || []).forEach(p => players.set(p.uid, p.name));
+  $('pcount').textContent = players.size; $('pcount2').textContent = players.size;
+  $('names').innerHTML = [...players.values()].map(n => '<span>' + esc(n) + '</span>').join('');
+  $('start').disabled = !players.size;
+  if (q >= 0 && !$('s-q').classList.contains('hidden')) {
+    const { count } = await sb.from('taste_answers').select('uid', { count: 'exact', head: true }).eq('pin', pin).eq('q', q);
+    $('acount').textContent = count || 0;
+  }
+}
+const setCur = cur => sb.from('games').update({ cur: Object.assign({ mode: 'taste', total: T.length }, cur) }).eq('pin', pin);
+
+async function ask(i){
+  q = i; const t = T[i];
+  $('qnum').textContent = 'שאלה ' + (i + 1) + ' מתוך ' + T.length + ' · ' + t.short;
+  $('qtext').textContent = t.q; $('acount').textContent = '0';
+  $('qhint').textContent = t.kind === 'rank' ? 'בטלפון: לחצו לפי הסדר, מהכי מבין להכי פחות' : t.kind === 'guess' ? 'התשובה תתגלה בסוף המשחק' : '';
+  $('qopts').innerHTML = t.o.map((o, k) => '<div class="o"><i>' + LET[k] + '</i>' + esc(o) + '</div>').join('');
+  await setCur({ state: 'question', q: i });
+  show('s-q');
+}
+async function reveal(){
+  const t = T[q];
+  const { data } = await sb.from('taste_answers').select('a,ranking').eq('pin', pin).eq('q', q);
+  const rows = data || [], counts = [0, 0, 0, 0]; rows.forEach(r => counts[r.a]++);
+  const n = rows.length || 1;
+  await setCur({ state: 'reveal', q, counts, n: rows.length });
+  $('rnum').textContent = 'שאלה ' + (q + 1) + ' · ' + t.short; $('rn').textContent = rows.length + ' בחרו';
+  $('rtext').textContent = t.q;
+  const top = counts.indexOf(Math.max(...counts)), share = counts[top] / n;
+  if (q === 0) { $('rbars').innerHTML = '<p class="say">הניחושים נשמרו בצד. נגלה בסוף מי צדק.</p>'; $('rsay').textContent = ''; }
+  else {
+    $('rbars').innerHTML = t.o.map((o, k) => '<div class="br"><span>' + esc(o) + '</span><b>' + counts[k] + '</b><div class="tr"><i style="width:0"></i></div></div>').join('');
+    requestAnimationFrame(() => setTimeout(() => [...$('rbars').querySelectorAll('.tr i')].forEach((el, k) => el.style.width = Math.round(counts[k] / n * 100) + '%'), 60));
+    let say = share >= .6 ? 'הכיתה כמעט אחידה כאן: <b>' + pct(share) + '</b> בחרו ' + esc(t.o[top]) : share <= .35 ? 'הכיתה מפוצלת: אף תשובה לא קיבלה יותר מ־<b>' + pct(share) + '</b>' : 'רוב יחסי ל' + esc(t.o[top]) + ': <b>' + pct(share) + '</b>';
+    if (t.kind === 'rank') { const avg = [0,1,2,3].map(c => rows.reduce((s, r) => s + (r.ranking ? r.ranking.indexOf(c) + 1 : 0), 0) / n); const best = avg.indexOf(Math.min(...avg)); say += ' · בממוצע, הכיתה הכי מבינה ב' + esc(t.o[best]); }
+    $('rsay').innerHTML = say;
+  }
+  const hasMap = t.kind === 'pick';
+  $('revGrid').classList.toggle('nomap', !hasMap); $('rwheel').classList.toggle('hidden', !hasMap);
+  if (hasMap) { await loadAcc(); wheel($('rwheel'), t.t.map((x, k) => ({ u: x.u, label: t.o[k], v: counts[k] }))); }
+  $('nextBtn').textContent = q === T.length - 1 ? 'לתוצאות' : 'הבא';
+  show('s-rev');
+}
+
+// ---------- the end ----------
+const STEPS = ['אחידות', 'קבוצות טעם', 'עקביות', 'ניחוש מול מציאות', 'המפה', 'מול משתמשי הפיד'];
+let step = 0;
+async function finish(){
+  $('endBody').innerHTML = '<p class="cap">מחשבים…</p>'; show('s-end');
+  const { data } = await sb.from('taste_answers').select('uid,q,a,ranking').eq('pin', pin);
+  const A = {}; (data || []).forEach(r => { (A[r.uid] = A[r.uid] || {})[r.q] = r; });
+  const names = Object.fromEntries(players);
+  RES = window.TasteAnalyze(A, names); RES.A = A; RES.names = names;
+  await loadAcc();
+  // personal results to each phone (aggregates only)
+  await Promise.all(RES.ids.map(u => sb.from('players').update({ last: { taste: RES.per[u] } }).eq('pin', pin).eq('uid', u)));
+  await setCur({ state: 'end' });
+  try { const { data: fa } = await sb.rpc('feed_aggregate'); RES.feed = fa; } catch (e) {}
+  step = 0; $('steps').innerHTML = STEPS.map((s, i) => '<button type="button" data-i="' + i + '">' + s + '</button>').join('');
+  [...$('steps').children].forEach(b => b.onclick = () => { step = +b.dataset.i; renderStep(); });
+  renderStep();
+}
+function renderStep(){
+  [...$('steps').children].forEach((b, i) => b.setAttribute('aria-current', i === step));
+  $('prevE').disabled = step === 0; $('nextE').disabled = step === STEPS.length - 1;
+  const R = RES, N = R.ids.length, B = $('endBody');
+  if (!N) { B.innerHTML = '<p class="say">אין מספיק תשובות כדי לחשב.</p>'; return; }
+  if (step === 0) {   // uniformity
+    const rows = T.map((t, i) => i ? '<div class="br"><span>' + (i + 1) + '. ' + esc(t.short) + ' <small class="muted">(' + esc(t.o[R.counts[i].indexOf(Math.max(...R.counts[i]))]) + ')</small></span><b>' + pct(R.agreement[i]) + '</b><div class="tr"><i style="width:' + pct(R.agreement[i]) + '"></i></div></div>' : '').join('');
+    const most = R.agreement.map((x, i) => [x, i]).slice(1).sort((a, b) => b[0] - a[0]);
+    B.innerHTML = '<div class="two"><div><p class="kp">' + pct(R.uniformity) + '</p><p class="cap">שני אנשים אקראיים בכיתה בחרו אותו דבר, בממוצע, ב־' + pct(R.uniformity) + ' מהשאלות</p><p class="say" style="margin-top:18px">הכי מסכימים: <b>' + esc(T[most[0][1]].short) + '</b><br>הכי מפוצלים: <b>' + esc(T[most[most.length - 1][1]].short) + '</b></p></div><div class="bars"><h3>כמה מהכיתה בחרו בתשובה המובילה</h3>' + rows + '</div></div>';
+  } else if (step === 1) {   // groups
+    B.innerHTML = '<div class="two"><canvas class="wheel" id="grp" width="1100" height="1100"></canvas><div><p class="say">כל נקודה היא אדם. קו מחבר שני אנשים שבחרו אותו דבר בחצי מהשאלות או יותר.</p><p class="cap" style="margin-top:14px" id="grpCap"></p></div></div>';
+    drawGroups($('grp'));
+  } else if (step === 2) {   // consistency
+    const cs = R.ids.map(u => R.per[u].consistency).filter(x => x != null), avg = cs.reduce((a, b) => a + b, 0) / (cs.length || 1);
+    const bins = [0, 0, 0, 0, 0]; cs.forEach(c => bins[Math.min(4, Math.floor(c * 5))]++);
+    const lab = ['0–20%', '20–40%', '40–60%', '60–80%', '80–100%'], mx = Math.max(1, ...bins);
+    const top = R.ids.filter(u => R.per[u].consistency != null).sort((a, b) => R.per[b].consistency - R.per[a].consistency).slice(0, 3).map(u => esc(R.names[u] || '?'));
+    const axes = ['place', 'size', 'taste'].map(k => { const L = R.ids.map(u => (R.per[u].lines || []).find(l => l.k === k)).filter(Boolean); return [k, L.length ? L.filter(l => l.ok).length / L.length : 0]; });
+    const AX = { place: 'ישראל או העולם', size: 'גודל החשבונות', taste: 'תחומים' };
+    B.innerHTML = '<div class="two"><div><p class="kp">' + pct(avg) + '</p><p class="cap">העקביות הממוצעת: עד כמה מה שבחרתם (6–10) תואם את מה שאמרתם על עצמכם (2–5)</p>' + (top.length ? '<p class="say" style="margin-top:18px">הכי עקביים: <b>' + top.join(' · ') + '</b></p>' : '') + '</div><div class="bars"><h3>כמה עקביים, לפי ציר</h3>' + axes.map(([k, v]) => '<div class="br"><span>' + AX[k] + '</span><b>' + pct(v) + '</b><div class="tr"><i style="width:' + pct(v) + '"></i></div></div>').join('') + '<h3 style="margin-top:14px">פיזור הכיתה</h3>' + bins.map((b, i) => '<div class="br"><span>' + lab[i] + '</span><b>' + b + '</b><div class="tr"><i style="width:' + Math.round(b / mx * 100) + '%"></i></div></div>').join('') + '</div></div>';
+  } else if (step === 3) {   // guess vs reality
+    const G = T[0].o, g = [0, 0, 0, 0], r = [0, 0, 0, 0]; let over = 0, right = 0, under = 0;
+    R.ids.forEach(u => { const p = R.per[u]; if (p.guess == null) return; g[p.guess]++; r[p.real]++; if (p.guess === p.real) right++; else if (p.guess < p.real) over++; else under++; });
+    const n = right + over + under || 1, mx = Math.max(1, ...g, ...r);
+    B.innerHTML = '<div class="two"><div><p class="say">' + (over >= under ? '<b>' + pct(over / n) + '</b> חשבו שהכיתה דומה להם יותר ממה שהיא באמת' : '<b>' + pct(under / n) + '</b> חשבו שהם יותר ייחודיים ממה שהם באמת') + '</p><p class="cap" style="margin-top:12px">ניחשו נכון: ' + pct(right / n) + ' · הגזימו בדמיון: ' + pct(over / n) + ' · הגזימו בייחודיות: ' + pct(under / n) + '</p></div><div class="bars"><div class="leg2"><span><i style="background:linear-gradient(45deg,#6a3cff,#ff5fa8)"></i>מה שניחשו</span><span><i style="background:#5fd3c6"></i>מה שקרה באמת</span></div>' + G.map((o, k) => '<div class="pair a"><span>' + esc(o) + '</span><div class="tr"><i style="width:' + Math.round(g[k] / mx * 100) + '%"></i></div><b>' + g[k] + '</b></div><div class="pair b"><span></span><div class="tr"><i style="width:' + Math.round(r[k] / mx * 100) + '%"></i></div><b>' + r[k] + '</b></div>').join('') + '</div></div>';
+  } else if (step === 4) {   // the map
+    const rings = []; [5, 6, 7, 8, 9].forEach(i => T[i].t.forEach((x, k) => rings.push({ u: x.u, label: T[i].o[k], v: R.counts[i][k] })));
+    const ilV = rings.filter(r => BYU[r.u] && BYU[r.u].c === 'IL').reduce((s, r) => s + r.v, 0), allV = rings.reduce((s, r) => s + r.v, 0) || 1;
+    const bigV = rings.filter(r => BYU[r.u] && BYU[r.u].f >= 1e7).reduce((s, r) => s + r.v, 0);
+    B.innerHTML = '<div class="two"><canvas class="wheel" id="emap" width="1100" height="1100"></canvas><div><p class="say">כל הבחירות של הכיתה על מפת 12,000 החשבונות.</p><p class="say" style="margin-top:16px"><b>' + pct(ilV / allV) + '</b> מהבחירות היו ישראליות<br><b>' + pct(bigV / allV) + '</b> היו חשבונות של מעל 10 מיליון</p><p class="cap" style="margin-top:12px">במרכז: הענקיים. בשוליים: הקטנים. העיגול גדל לפי מספר הבוחרים.</p></div></div>';
+    wheel($('emap'), rings);
+  } else if (step === 5) {   // vs feed users
+    const F = R.feed;
+    if (!F || !F.rows || !F.rows.length) { B.innerHTML = '<p class="say">עוד אין מספיק נתונים מהפיד.</p>'; return; }
+    const w = x => x[3] / 1000 + (x[4] ? 5 : 0), byRank = r => ACC[r - 1];
+    const fc = [0, 0, 0, 0]; let fil = 0, ftot = 0; const fs = [0, 0, 0, 0];
+    F.rows.forEach(x => { const v = w(x); ftot += v; if (x[0] >= 0 && x[0] < 4) fc[x[0]] += v; if (x[1] === 'IL') fil += v; const a = byRank(x[2]); if (a) fs[a.f >= 1e8 ? 0 : a.f >= 1e7 ? 1 : a.f >= 1e6 ? 2 : 3] += v; });
+    const norm = arr => { const s = arr.reduce((a, b) => a + b, 0) || 1; return arr.map(v => v / s); };
+    const cC = norm(R.counts[1]), fC = norm(fc), cS = norm(R.counts[3]), fS = norm(fs);
+    const cIL = R.ids.reduce((s, u) => s + (R.A[u][2] ? [1, .75, .25, 0][R.A[u][2].a] : 0), 0) / N, fIL = fil / (ftot || 1);
+    const pair = (lab, a, b) => '<div class="pair a"><span>' + lab + '</span><div class="tr"><i style="width:' + pct(a) + '"></i></div><b>' + pct(a) + '</b></div><div class="pair b"><span></span><div class="tr"><i style="width:' + pct(b) + '"></i></div><b>' + pct(b) + '</b></div>';
+    B.innerHTML = '<div class="leg2"><span><i style="background:linear-gradient(45deg,#6a3cff,#ff5fa8)"></i>מה הכיתה אמרה</span><span><i style="background:#5fd3c6"></i>מה ' + F.runs + ' משתמשי הפיד עשו בפועל (לפי זמן צפייה ולייקים)</span></div><div class="two" style="align-items:start;margin-top:14px"><div class="bars"><h3>תחומים (המקום הראשון בשאלה 2)</h3>' + T[1].o.map((o, k) => pair(o, cC[k], fC[k])).join('') + '</div><div class="bars"><h3>ישראל</h3>' + pair('חשבונות ישראליים', cIL, fIL) + '<h3 style="margin-top:12px">גודל</h3>' + T[3].o.map((o, k) => pair(o, cS[k], fS[k])).join('') + '</div></div><p class="cap" style="margin-top:12px">אלה לא אותם אנשים: הכיתה ענתה על שאלות, משתמשי הפיד רק גללו. ' + F.runs + ' ריצות, ' + F.views + ' פוסטים.</p>';
+  }
+}
+function drawGroups(cv){
+  const R = RES, ids = R.ids, g = cv.getContext('2d'), W = cv.width;
+  const P = ids.map((u, i) => ({ u, x: W / 2 + Math.cos(i / ids.length * 6.283) * W * .3, y: W / 2 + Math.sin(i / ids.length * 6.283) * W * .3, vx: 0, vy: 0 }));
+  const idx = Object.fromEntries(ids.map((u, i) => [u, i]));
+  const L0 = W * .3;
+  for (let it = 0; it < 500; it++) {
+    const cool = 1 - it / 500;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j]; const dx = a.x - b.x, dy = a.y - b.y, d = Math.max(20, Math.hypot(dx, dy)), f = Math.min(8, L0 * L0 / d / d) * .9; a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; }
+    R.links.forEach(l => { const a = P[idx[l.s]], b = P[idx[l.t]], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - L0 * (1.5 - l.w)) * .03 * l.w; a.vx += dx / d * k; a.vy += dy / d * k; b.vx -= dx / d * k; b.vy -= dy / d * k; });
+    P.forEach(p => { p.vx += (W / 2 - p.x) * .006; p.vy += (W / 2 - p.y) * .006; p.vx *= .6; p.vy *= .6; p.x += p.vx * (2 + 6 * cool); p.y += p.vy * (2 + 6 * cool); p.x = Math.max(80, Math.min(W - 80, p.x)); p.y = Math.max(70, Math.min(W - 50, p.y)); });
+  }
+  g.clearRect(0, 0, W, W);
+  R.links.forEach(l => { const a = P[idx[l.s]], b = P[idx[l.t]]; g.strokeStyle = 'rgba(190,70,255,' + (.15 + .6 * (l.w - .5) * 2) + ')'; g.lineWidth = 2 + 10 * (l.w - .5); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
+  P.forEach(p => { const deg = R.links.filter(l => l.s === p.u || l.t === p.u).length; g.fillStyle = deg ? '#ff5fa8' : '#8d95b8'; g.beginPath(); g.arc(p.x, p.y, 16 + deg * 2.5, 0, 7); g.fill(); g.font = '500 40px Rubik, Heebo'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#0c1124'; const nm = R.names[p.u] || ''; g.strokeText(nm, p.x, p.y - 32 - deg * 2.5); g.fillStyle = '#e8ebf7'; g.fillText(nm, p.x, p.y - 32 - deg * 2.5); });
+  const alone = P.filter(p => !R.links.some(l => l.s === p.u || l.t === p.u)).length;
+  $('grpCap').textContent = alone ? alone + ' אנשים לא דומים לאף אחד אחר בחצי מהשאלות: הם הכי ייחודיים בכיתה.' : 'כולם מחוברים למישהו: אין אף אחד לגמרי לבד בטעם שלו.';
+}
+
+$('start').onclick = () => ask(0);
+$('revealBtn').onclick = reveal;
+$('nextBtn').onclick = () => q < T.length - 1 ? ask(q + 1) : finish();
+$('prevE').onclick = () => { if (step > 0) { step--; renderStep(); } };
+$('nextE').onclick = () => { if (step < STEPS.length - 1) { step++; renderStep(); } };
+addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== ' ' && e.key !== 'ArrowRight') return;
+  const fwd = e.key !== 'ArrowRight';
+  if (!$('s-q').classList.contains('hidden') && fwd) reveal();
+  else if (!$('s-rev').classList.contains('hidden') && fwd) $('nextBtn').click();
+  else if (!$('s-end').classList.contains('hidden')) (fwd ? $('nextE') : $('prevE')).click();
+  else if (!$('s-lobby').classList.contains('hidden') && fwd && !$('start').disabled) ask(0);
+});
+init();
+}
+</script>
+</body>
+</html>
