@@ -35,6 +35,20 @@ body.full .legend2{display:flex}
 .qqgo{display:block;margin:10px auto 0;background:none;border:1px solid #f3b860;color:#f3b860;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
 .snd{background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none;opacity:.85}
 .snd[aria-pressed=false]{opacity:.35;text-decoration:line-through}
+.ctimer{position:fixed;z-index:9;top:calc(var(--top) + 8px);left:50%;transform:translateX(-50%);background:var(--ink);border:1px solid #f3b860;color:#f3b860;border-radius:999px;padding:4px 14px;font:700 16px/1.4 "Rubik",sans-serif;display:flex;gap:6px;direction:ltr}
+.ctimer.low{background:#f3b860;color:#141726}
+.cend{position:fixed;inset:0;z-index:50;background:#0c1124;overflow:auto;display:grid;place-items:start center;padding:28px 14px}
+.cendIn{max-width:520px;width:100%;display:grid;gap:10px;text-align:center}
+.cendIn h2{font:700 30px "Rubik",sans-serif;margin:0}
+.cendIn p{margin:0;color:var(--mut,#9aa4c6)}
+.cendIn .card{text-align:right}
+.cendIn .row{display:none}
+.hidden{display:none!important}
+.cfield{display:grid;gap:6px;text-align:right;font-size:14px;color:var(--mut,#9aa4c6)}
+.cfield input{font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--ink2,#151b35);color:var(--text,#eef0fa)}
+.cages{display:flex;flex-wrap:wrap;gap:8px}
+.cages button{font:inherit;font-size:15px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--text,#eef0fa);cursor:pointer}
+.cages button[aria-pressed=true]{background:#f3b860;color:#141726;border-color:#f3b860}
 .bts.qq{left:auto;right:10px;border-color:#f3b860;color:#f3b860}
 .mres{font-size:16px!important;color:var(--text)!important}
 .bts:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
@@ -188,6 +202,12 @@ body:not(.liked) .post.early .heart svg{animation:hb 1.6s ease-in-out infinite}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#6a3cff"/><stop offset=".5" stop-color="#be46ff"/><stop offset="1" stop-color="#ff5fa8"/></linearGradient></defs></svg>
+<div class="ctimer hidden" id="ctimer" aria-live="off"><span>⏱</span><b id="ctimerN">3:00</b></div>
+<div class="cend hidden" id="cstart" role="dialog" aria-modal="true" aria-labelledby="cstartT"><div class="cendIn" style="align-self:center"><h2 id="cstartT">3 דקות בפיד</h2><p>גללו כמו באינסטגרם. דאבל־טאפ על מה שאתם אוהבים. האלגוריתם לומד מכם.</p>
+<label class="cfield"><span>שם או כינוי (לא חובה)</span><input id="cName" maxlength="20" autocomplete="nickname"></label>
+<div class="cfield"><span>טווח גילאים (לא חובה)</span><div class="cages" id="cAges"><button type="button" data-v="-20">עד 20</button><button type="button" data-v="21-25" dir="ltr">21–25</button><button type="button" data-v="26-30" dir="ltr">26–30</button><button type="button" data-v="31-40" dir="ltr">31–40</button><button type="button" data-v="41+" dir="ltr">41+</button></div></div>
+<button class="btn" id="cGo" type="button" style="margin-top:6px">מתחילים ←</button></div></div>
+<div class="cend hidden" id="cend" role="dialog" aria-modal="true" aria-labelledby="cendT"><div class="cendIn"><h2 id="cendT">3 הדקות נגמרו</h2><p>תסתכלו על המסך הגדול. ככה נראה הפיד שלך:</p><div id="cendBody"></div></div></div>
 <header class="top">
   <div class="logo">ה<span>פיד</span></div>
   <nav class="scope" aria-label="איזה עולם"><a href="?" id="scW">עולם</a><a href="?scope=il" id="scI">ישראל</a></nav>
@@ -368,13 +388,16 @@ const trackOn = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(window.SUPABASE_URL 
 let Q = [];
 // "me" device mark: ?me=idan once on your own phone; ?me=0 clears it. Only hides runs in the dashboard, never deletes.
 const ME = (() => { try { const v = new URLSearchParams(location.search).get('me'); if (v === 'idan') localStorage.setItem('igf-me', '1'); else if (v === '0') localStorage.removeItem('igf-me'); return localStorage.getItem('igf-me') === '1'; } catch (e) { return false; } })();
-function log(type, d) { d = d || {}; if (ME) d.test = true; Q.push({ session: sid, type, account: d.u || null, detail: d, ms: Math.round(performance.now() - T0) }); if (Q.length >= 15) flush(); }
+// class mode: ?class=CODE tags every event for the live class screen, with a 3-minute clock
+const CLS = (() => { try { const v = new URLSearchParams(location.search).get('class'); if (v && /^[A-Za-z0-9]{3,12}$/.test(v)) { sessionStorage.setItem('igf-class', v); return v; } return sessionStorage.getItem('igf-class') || null; } catch (e) { return null; } })();
+const CLASS_SECONDS = 180;
+function log(type, d) { d = d || {}; if (ME) d.test = true; if (CLS) d.cls = CLS; Q.push({ session: sid, type, account: d.u || null, detail: d, ms: Math.round(performance.now() - T0) }); if (Q.length >= 15) flush(); }
 function flush(final) {
   if (!trackOn || !Q.length) { Q = []; return; }
   const body = JSON.stringify(Q); Q = [];
   try { fetch(window.SUPABASE_URL + '/rest/v1/events', { method: 'POST', keepalive: !!final, body, headers: { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' } }).catch(() => {}); } catch (e) {}
 }
-setInterval(flush, 5000);
+setInterval(flush, CLS ? 2000 : 5000);
 addEventListener('pagehide', () => { closeCurrent(); log('feed_end', { posts, mode, regions: revealed.size, score, answered, correct: correctN }); flush(true); });
 
 /* ---------- neighbours ---------- */
@@ -604,7 +627,7 @@ function quizCard(el, qi, mi) {
   el.classList.add('quiz'); el.dataset.q = qi;
   el.innerHTML = '<div class="card"><span class="tag">' + (mi ? 'חידון מהיר · ' + mi + '/7' : 'שאלה מהחידון') + '</span><h2></h2><div class="qopts">' +
     opts.map(x => '<button type="button" class="qopt" data-i="' + x.i + '"><span class="row1"><span></span><span class="v">' + esc(qval(t, x.o[1])) + '</span></span><span class="bar"><i data-w="' + (x.o[1] ? (x.o[1] / max * 100).toFixed(1) : 0) + '"></i></span></button>').join('') +
-    '</div><p class="qpts"></p><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div>' + (mi ? '' : '<button class="qqgo" type="button" data-act="qq">⚡ חידון מהיר: 7 שאלות ברצף</button>') + '</div>';
+    '</div><p class="qpts"></p><p class="qfact"></p><div class="qacts"><button class="btn mint" type="button" data-act="map">הראה לי על המפה</button><button class="btn ghost" type="button" data-act="go">המשך לגלול</button></div>' + (mi || CLS ? '' : '<button class="qqgo" type="button" data-act="qq">⚡ חידון מהיר: 7 שאלות ברצף</button>') + '</div>';
   el.querySelector('h2').textContent = t.q;
   el.querySelectorAll('.qopt').forEach((b, n) => { b.querySelector('.row1 span').textContent = opts[n].o[0]; });
   el.querySelector('.qfact').innerHTML = t.f;   // facts are our own text from questions.js
@@ -823,6 +846,31 @@ function openSheet() {
 }
 $('btsBtn').onclick = openSheet;
 $('qqBtn').onclick = () => startMarathon();
+if (CLS) {
+  $('qqBtn').classList.add('hidden');            // in class: the experiment is the scrolling
+  let tEnd = 0, age = null;
+  [...$('cAges').children].forEach(b => b.onclick = () => { age = age === b.dataset.v ? null : b.dataset.v; [...$('cAges').children].forEach(x => x.setAttribute('aria-pressed', x.dataset.v === age)); });
+  try { $('cName').value = localStorage.getItem('ig-quiz-name') || ''; } catch (e) {}
+  $('cstart').classList.remove('hidden');
+  $('cGo').onclick = () => {
+    const name = $('cName').value.trim().slice(0, 20);
+    try { if (name) localStorage.setItem('ig-quiz-name', name); } catch (e) {}
+    log('feed_class_start', { code: CLS, name: name || null, age }); flush();
+    $('cstart').classList.add('hidden'); $('ctimer').classList.remove('hidden');
+    tEnd = Date.now() + CLASS_SECONDS * 1000; tick();
+  };
+  const tick = () => {
+    const left = Math.max(0, Math.round((tEnd - Date.now()) / 1000));
+    $('ctimerN').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    $('ctimer').classList.toggle('low', left <= 20);
+    if (left > 0) return setTimeout(tick, 500);
+    closeCurrent();
+    log('feed_class_end', { posts, mode, regions: revealed.size, likes: history.filter(h => h.like).length, steer: history.filter(h => h.mode === 'self').length });
+    flush(true);
+    $('cendBody').innerHTML = summaryHtml(); $('cend').classList.remove('hidden');
+    try { [...$('cendBody').querySelectorAll('canvas[data-w]')].forEach(c => paintSmall(c, c.dataset.w === 'algo' ? (h => h.mode === 'fy' || h.mode === 'break') : (h => h.mode === 'self' || h.mode === 'cat' || h.mode === 'size'))); } catch (e) {}
+  };
+}
 $('sndBtn').setAttribute('aria-pressed', Snd.on);
 $('sndBtn').onclick = () => { Snd.set(!Snd.on); $('sndBtn').setAttribute('aria-pressed', Snd.on); log('feed_sound', { on: Snd.on }); };
 function startMarathon(anchorEl) {

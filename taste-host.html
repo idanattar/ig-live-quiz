@@ -205,7 +205,7 @@ async function reveal(){
 }
 
 // ---------- the end ----------
-const STEPS = ['אחידות', 'קבוצות טעם', 'עקביות', 'ניחוש מול מציאות', 'המפה', 'מול משתמשי הפיד'];
+const STEPS = ['אחידות', 'קבוצות טעם', 'עקביות', 'ניחוש מול מציאות', 'המפה', 'אמרתם מול עשיתם'];
 let step = 0;
 async function finish(){
   $('endBody').innerHTML = '<p class="cap">מחשבים…</p>'; show('s-end');
@@ -263,7 +263,7 @@ function renderStep(){
     const cC = norm(R.counts[1]), fC = norm(fc), cS = norm(R.counts[3]), fS = norm(fs);
     const cIL = R.ids.reduce((s, u) => s + (R.A[u][2] ? [1, .75, .25, 0][R.A[u][2].a] : 0), 0) / N, fIL = fil / (ftot || 1);
     const pair = (lab, a, b) => '<div class="pair a"><span>' + lab + '</span><div class="tr"><i style="width:' + pct(a) + '"></i></div><b>' + pct(a) + '</b></div><div class="pair b"><span></span><div class="tr"><i style="width:' + pct(b) + '"></i></div><b>' + pct(b) + '</b></div>';
-    B.innerHTML = '<div class="leg2"><span><i style="background:linear-gradient(45deg,#6a3cff,#ff5fa8)"></i>מה הכיתה אמרה</span><span><i style="background:#5fd3c6"></i>מה ' + F.runs + ' משתמשי הפיד עשו בפועל (לפי זמן צפייה ולייקים)</span></div><div class="two" style="align-items:start;margin-top:14px"><div class="bars"><h3>תחומים (המקום הראשון בשאלה 2)</h3>' + T[1].o.map((o, k) => pair(o, cC[k], fC[k])).join('') + '</div><div class="bars"><h3>ישראל</h3>' + pair('חשבונות ישראליים', cIL, fIL) + '<h3 style="margin-top:12px">גודל</h3>' + T[3].o.map((o, k) => pair(o, cS[k], fS[k])).join('') + '</div></div><p class="cap" style="margin-top:12px">אלה לא אותם אנשים: הכיתה ענתה על שאלות, משתמשי הפיד רק גללו. ' + F.runs + ' ריצות, ' + F.views + ' פוסטים.</p>';
+    B.innerHTML = '<div class="leg2"><span><i style="background:linear-gradient(45deg,#6a3cff,#ff5fa8)"></i>מה אמרתם עכשיו</span><span><i style="background:#5fd3c6"></i>מה עשיתם כשגללתם בפיד לבד (' + F.runs + ' ריצות, לפי זמן צפייה ולייקים)</span></div><div class="two" style="align-items:start;margin-top:14px"><div class="bars"><h3>תחומים (המקום הראשון בשאלה 2)</h3>' + T[1].o.map((o, k) => pair(o, cC[k], fC[k])).join('') + '</div><div class="bars"><h3>ישראל</h3>' + pair('חשבונות ישראליים', cIL, fIL) + '<h3 style="margin-top:12px">גודל</h3>' + T[3].o.map((o, k) => pair(o, cS[k], fS[k])).join('') + '</div></div><p class="cap" style="margin-top:12px">אותם אנשים: מה שאמרתם עכשיו על עצמכם, מול מה שעשיתם בפיד. ' + F.runs + ' ריצות, ' + F.views + ' פוסטים.</p>';
   }
 }
 function drawGroups(cv){

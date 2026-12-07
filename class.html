@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הפיד של הכיתה · בזמן אמת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
+<style>
+:root{--ink:#0c1124;--ink2:#151b35;--line:#262d52;--text:#eef0fa;--muted:#9aa4c6;--g1:#6a3cff;--g2:#be46ff;--g3:#ff5fa8;--mint:#5fd3c6;--amber:#f3b860}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font-family:"Heebo",system-ui,sans-serif}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;padding:18px 24px}
+header{display:flex;align-items:center;gap:22px}
+#qr{background:#fff;padding:8px;border-radius:14px;line-height:0}
+.join{display:grid;gap:2px}
+.join h1{margin:0;font:700 clamp(24px,2.4vw,38px) "Rubik",sans-serif}
+.join p{margin:0;color:var(--muted);font-size:17px}
+.code{font:700 clamp(30px,3vw,46px) "Rubik",sans-serif;letter-spacing:.08em;direction:ltr;color:var(--amber)}
+.kpis{display:flex;gap:26px;margin-inline-start:auto}
+.kpi{display:grid;text-align:center}
+.kpi b{font:700 clamp(30px,3.2vw,52px)/1 "Rubik",sans-serif}
+.kpi span{color:var(--muted);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;min-height:0}
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:16px 18px;display:grid;gap:8px;min-height:0}
+.panel h2{margin:0;font:500 clamp(17px,1.5vw,22px) "Rubik",sans-serif}
+.panel .sub{margin:0;color:var(--muted);font-size:14px}
+.col{display:grid;grid-template-rows:auto auto;gap:12px;min-height:0;align-content:start}
+#curve{width:100%;height:auto}
+.col .panel{padding:12px 16px;gap:6px}
+canvas{width:100%;height:100%;min-height:0;display:block}
+#wheelWrap{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
+#wheel{aspect-ratio:1;height:100%;width:auto;max-width:100%;justify-self:center}
+.say{font:500 clamp(18px,1.6vw,24px)/1.35 "Rubik","Heebo",sans-serif;margin:0}
+.say b{color:var(--amber)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;display:grid;gap:4px}
+.box b{font:700 clamp(20px,2vw,30px)/1 "Rubik",sans-serif}
+.box{padding:6px 8px}
+.box span{color:var(--muted);font-size:14px}
+.stack{display:flex;height:22px;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.stack i{display:block;height:100%}
+.leg{display:flex;gap:14px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{border-radius:99px;padding:3px 10px;font-size:14px;color:#0c1124;font-weight:700}
+.vs{display:grid;grid-template-columns:auto 1fr 1fr;gap:1px 14px;align-items:baseline;font-size:15px}
+.vs .h{color:var(--muted);font-size:13px}
+.vs b{font:700 clamp(16px,1.5vw,22px) "Rubik",sans-serif}
+.vs .now{color:var(--amber)}
+.empty{color:var(--muted);text-align:center;align-self:center;font-size:20px}
+</style>
+</head>
+<body>
+<header>
+  <div id="qr"></div>
+  <div class="join"><h1>3 דקות בפיד. סרקו וגללו.</h1><p>האלגוריתם לומד מכם. בואו נראה מה הוא יעשה.</p><p>או: <b id="url"></b> · קוד <span class="code" id="code"></span></p></div>
+  <div class="kpis">
+    <div class="kpi"><b id="kNow">0</b><span>גוללים עכשיו</span></div>
+    <div class="kpi"><b id="kDone">0</b><span>סיימו</span></div>
+    <div class="kpi"><b id="kPosts">0</b><span>פוסטים</span></div>
+  </div>
+</header>
+<main>
+  <section class="panel" id="wheelWrap">
+    <h2>מה הכיתה רואה עכשיו</h2>
+    <p class="sub">כל נקודה מאירה היא פוסט שמישהו בכיתה ראה. מרכז = הענקיים, שוליים = הקטנים</p>
+    <canvas id="wheel" width="1200" height="1200"></canvas>
+  </section>
+  <div class="col">
+    <section class="panel">
+      <h2>האם הבועה נסגרת?</h2>
+      <p class="sub">גיוון: כמה תחומים שונים היו ב־8 הפוסטים האחרונים של כל אחד. קו דק = אדם, קו עבה = ממוצע הכיתה</p>
+      <canvas id="curve" width="1200" height="290"></canvas>
+      <p class="say" id="curveSay"></p>
+    </section>
+    <section class="panel" style="align-content:start">
+      <h2>אותם אנשים: לבד בבית מול 3 דקות בכיתה</h2>
+      <div class="vs" id="vs"></div>
+      <h2 style="margin-top:2px">מי נהג: האלגוריתם או אתם?</h2>
+      <div class="stack" id="stack"></div>
+      <div class="leg"><span><i style="background:#8d95b8"></i>פתיחה (אותה לכולם)</span><span><i style="background:var(--g3)"></i>האלגוריתם בחר</span><span><i style="background:var(--mint)"></i>ניווטתם לבד</span></div>
+      <div class="split">
+        <div class="box"><span>נתנו לאלגוריתם לנהוג</span><b id="divA">–</b><span id="nA">גיוון בסוף</span></div>
+        <div class="box"><span>ניווטו לבד במפה</span><b id="divS">–</b><span id="nS">גיוון בסוף</span></div>
+      </div>
+      <p class="sub" style="margin-top:2px">אותה התחלה, לאן כל אחד הגיע (התחום המוביל ב־8 הפוסטים האחרונים):</p>
+      <div class="chips" id="chips"></div>
+      <p class="sub" id="ages"></p>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const CCOL = ['#ff5fa8','#be46ff','#4f8dff','#f3b860','#ff8a5c','#5fd3c6','#9aa4d6','#b6f06a','#8d95b8'];
+const CATS = ['מוזיקה','קולנוע','ספורט','מותגים','אופנה','ציבור','מדיה','יוצרים','אחר'];
+const LMIN = 4, LMAX = Math.log10(7e8), WIN = 8;
+const radOf = lg => .06 + .94 * (1 - (Math.max(LMIN, Math.min(LMAX, lg)) - LMIN) / (LMAX - LMIN));
+function hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
+const angOf = a => (a.k + .06 + hash(a.u) * .88) / 9 * Math.PI * 2 - Math.PI / 2;
+
+// class code: ?code=XXXX keeps the same session after a reload
+const params = new URLSearchParams(location.search);
+let CODE = params.get('code');
+if (!CODE || !/^[A-Za-z0-9]{3,12}$/.test(CODE)) { CODE = String(1000 + Math.floor(Math.random() * 9000)); history.replaceState(null, '', '?code=' + CODE); }
+const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''), link = base + 'feed.html?class=' + CODE;
+$('code').textContent = CODE; $('url').textContent = base.replace(/^https?:\/\//, '') + 'feed.html?class=' + CODE;
+try { new QRCode($('qr'), { text: link, width: 150, height: 150, colorDark: '#0c1124', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+
+let ACC = [], baseImg = null, DATA = { runs: [] }, seen = new Map();
+fetch('accounts.json').then(r => r.json()).then(raw => { ACC = raw.map(x => ({ u: x[0], n: x[1], f: x[2], r: x[3], k: x[4], c: x[5] })); baseImg = makeBase(); draw(); });
+
+function makeBase(){
+  const c = document.createElement('canvas'); c.width = c.height = 1200; const g = c.getContext('2d'), W = 1200, R = W * .45, cx = W / 2, cy = W / 2;
+  for (let k = 0; k < 9; k++) { const t0 = k / 9 * Math.PI * 2 - Math.PI / 2; g.strokeStyle = '#1f2542'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(t0) * R, cy + Math.sin(t0) * R); g.stroke();
+    const tm = (k + .5) / 9 * Math.PI * 2 - Math.PI / 2; g.fillStyle = CCOL[k]; g.font = '500 34px Rubik, Heebo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(CATS[k], cx + Math.cos(tm) * R * 1.07, cy + Math.sin(tm) * R * 1.07); }
+  [1e5, 1e6, 1e7, 1e8].forEach(f => { g.strokeStyle = '#1a1f38'; g.beginPath(); g.arc(cx, cy, radOf(Math.log10(f)) * R, 0, 7); g.stroke(); });
+  ACC.forEach(a => { const [x, y] = pos(a); g.globalAlpha = .16; g.fillStyle = CCOL[a.k]; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); });
+  g.globalAlpha = 1; return c;
+}
+function pos(a){ const W = 1200, R = W * .45, r = radOf(Math.log10(Math.max(a.f, 1e4))) * R, t = angOf(a); return [W / 2 + Math.cos(t) * r, W / 2 + Math.sin(t) * r]; }
+
+async function poll(){
+  try {
+    const res = await fetch(window.SUPABASE_URL + '/rest/v1/rpc/class_live', { method: 'POST', headers: { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: CODE }) });
+    if (res.ok) { DATA = await res.json() || { runs: [] }; render(); }
+  } catch (e) {}
+  setTimeout(poll, 2500);
+}
+
+const diversity = v => new Set(v.map(x => x[0])).size;
+function render(){
+  const runs = (DATA.runs || []).filter(r => r.views && r.views.length), now = new Date(DATA.now || Date.now()).getTime();
+  $('kNow').textContent = runs.filter(r => !r.ended && now - new Date(r.t1).getTime() < 25000).length;
+  $('kDone').textContent = runs.filter(r => r.ended).length;
+  $('kPosts').textContent = runs.reduce((s, r) => s + r.views.length, 0);
+  // new views light up
+  const t = performance.now();
+  runs.forEach(r => r.views.forEach((v, i) => { const key = r.s + ':' + i; if (!seen.has(key)) seen.set(key, { rank: v[2], at: t }); }));
+  // curves
+  const curves = runs.map(r => r.views.map((_, i) => diversity(r.views.slice(Math.max(0, i - WIN + 1), i + 1)))).filter(c => c.length >= 2);
+  drawCurves(curves);
+  // same people: at home (before class) vs now
+  const H = DATA.home || {}, durs = runs.map(r => (new Date(r.t1) - new Date(r.t0)) / 1000).sort((a, b) => a - b);
+  const medNow = durs.length ? durs[Math.floor(durs.length / 2)] : null, viewsN = runs.reduce((s, r) => s + r.views.length, 0);
+  const algoNow = viewsN ? runs.reduce((s, r) => s + r.views.filter(v => v[3] === 'fy' || v[3] === 'break').length, 0) / viewsN : null;
+  const likesNow = runs.reduce((s, r) => s + (r.likes || 0), 0);
+  const fmtS = x => x == null ? '–' : x >= 60 ? Math.floor(x / 60) + ':' + String(Math.round(x % 60)).padStart(2, '0') + ' דק׳' : Math.round(x) + ' שנ׳';
+  const pc = x => x == null ? '–' : Math.round(x * 100) + '%';
+  $('vs').innerHTML = '<span></span><span class="h">לבד בבית (' + (H.runs || 0) + ' ריצות)</span><span class="h now">עכשיו בכיתה (' + runs.length + ')</span>' +
+    '<span>זמן בפיד (חציון)</span><b>' + fmtS(H.med_secs) + '</b><b class="now">' + fmtS(medNow) + '</b>' +
+    '<span>פוסטים לאדם</span><b>' + (H.avg_posts != null ? H.avg_posts : '–') + '</b><b class="now">' + (runs.length ? (viewsN / runs.length).toFixed(1) : '–') + '</b>' +
+    '<span>האלגוריתם בחר</span><b>' + pc(H.algo_share) + '</b><b class="now">' + pc(algoNow) + '</b>' +
+    '<span>לייקים</span><b>' + (H.likes || 0) + '</b><b class="now">' + likesNow + '</b>';
+  // who drove
+  const all = runs.flatMap(r => r.views), cnt = m => all.filter(v => m.includes(v[3])).length, n = all.length || 1;
+  const open = cnt(['rank']), algo = cnt(['fy', 'break']), self = all.length - open - algo;
+  $('stack').innerHTML = [[open, '#8d95b8'], [algo, 'var(--g3)'], [self, 'var(--mint)']].map(([v, c]) => '<i style="width:' + (v / n * 100) + '%;background:' + c + '"></i>').join('');
+  const endDiv = r => diversity(r.views.slice(-WIN));
+  const long = runs.filter(r => r.views.length >= 8), A = long.filter(r => !r.steer), S = long.filter(r => r.steer > 0);
+  const avg = L => L.length ? (L.reduce((s, r) => s + endDiv(r), 0) / L.length).toFixed(1) : '–';
+  $('divA').textContent = avg(A); $('nA').textContent = A.length + ' אנשים · תחומים שונים ב־8 האחרונים';
+  $('divS').textContent = avg(S); $('nS').textContent = S.length + ' אנשים · תחומים שונים ב־8 האחרונים';
+  const dom = r => { const c = {}; r.views.slice(-WIN).forEach(v => c[v[0]] = (c[v[0]] || 0) + 1); return +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
+  const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  $('chips').innerHTML = long.slice().sort((a, b) => dom(a) - dom(b)).map(r => { const k = dom(r); return '<span style="background:' + CCOL[k] + '">' + (r.name ? esc(r.name) + ': ' : '') + CATS[k] + '</span>'; }).join('') || '<span style="background:#262d52;color:#9aa4c6">מחכים לאנשים שגללו 8 פוסטים</span>';
+  const AG = ['-20', '21-25', '26-30', '31-40', '41+'], AL = { '-20': 'עד 20', '21-25': '21–25', '26-30': '26–30', '31-40': '31–40', '41+': '41+' };
+  const byAge = AG.map(a => [a, long.filter(r => r.age === a)]).filter(([, L]) => L.length);
+  $('ages').innerHTML = byAge.length >= 2 ? 'גיוון בסוף לפי גיל: ' + byAge.map(([a, L]) => '<b style="color:var(--text)"><bdi dir="ltr">' + AL[a] + '</bdi></b> ' + (L.reduce((s, r) => s + endDiv(r), 0) / L.length).toFixed(1) + ' (' + L.length + ')').join(' · ') : '';
+}
+function drawCurves(curves){
+  const cv = $('curve'), g = cv.getContext('2d'), W = cv.width, H = cv.height, P = { l: 70, r: 20, t: 12, b: 44 };
+  g.clearRect(0, 0, W, H);
+  const X = Math.max(20, ...curves.map(c => c.length)), x = i => P.l + i / (X - 1) * (W - P.l - P.r), y = v => H - P.b - (v - 1) / 7 * (H - P.t - P.b);
+  g.strokeStyle = '#262d52'; g.lineWidth = 1; g.fillStyle = '#9aa4c6'; g.font = '24px Heebo'; g.textAlign = 'right';
+  [1, 3, 5, 7].forEach(v => { g.beginPath(); g.moveTo(P.l, y(v)); g.lineTo(W - P.r, y(v)); g.stroke(); g.fillText(v, P.l - 12, y(v) + 8); });
+  g.textAlign = 'center'; [1, 10, 20, 30, 40, 60].filter(i => i <= X).forEach(i => g.fillText(i, x(i - 1), H - 14));
+  g.textAlign = 'left'; g.fillText('פוסט מספר', W - P.r - 120, H - 14);
+  if (!curves.length) { g.textAlign = 'center'; g.font = '30px Heebo'; g.fillText('מחכים לגוללים…', W / 2, H / 2); $('curveSay').textContent = ''; return; }
+  curves.forEach(c => { g.strokeStyle = 'rgba(190,70,255,.28)'; g.lineWidth = 2.5; g.beginPath(); c.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.stroke(); });
+  const mean = []; for (let i = 0; i < X; i++) { const L = curves.filter(c => c.length > i); if (L.length >= Math.max(2, Math.ceil(curves.length / 3))) mean.push(L.reduce((s, c) => s + c[i], 0) / L.length); else break; }
+  g.strokeStyle = '#f3b860'; g.lineWidth = 7; g.beginPath(); mean.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.stroke();
+  if (mean.length >= 10) {
+    const peak = Math.max(...mean.slice(0, 10)), last = mean[mean.length - 1];
+    $('curveSay').innerHTML = last < peak - .6 ? 'הבועה נסגרת: הגיוון ירד מ־<b>' + peak.toFixed(1) + '</b> ל־<b>' + last.toFixed(1) + '</b> תחומים' : last > peak + .3 ? 'הפיד נפתח: הגיוון עלה ל־<b>' + last.toFixed(1) + '</b> תחומים' : 'בינתיים הגיוון יציב: <b>' + last.toFixed(1) + '</b> תחומים ב־8 פוסטים';
+  } else $('curveSay').textContent = 'עוד כמה פוסטים ונראה לאן זה הולך…';
+}
+function draw(){
+  const cv = $('wheel'), g = cv.getContext('2d'), W = cv.width, t = performance.now();
+  g.clearRect(0, 0, W, W); if (baseImg) g.drawImage(baseImg, 0, 0);
+  const heat = new Map(); seen.forEach(s => heat.set(s.rank, (heat.get(s.rank) || 0) + 1));
+  heat.forEach((n, rank) => { const a = ACC[rank - 1]; if (!a) return; const [x, y] = pos(a); g.globalAlpha = .9; g.fillStyle = CCOL[a.k]; g.beginPath(); g.arc(x, y, 5 + 4 * Math.sqrt(n), 0, 7); g.fill(); });
+  seen.forEach(s => { const age = (t - s.at) / 1000; if (age > 4) return; const a = ACC[s.rank - 1]; if (!a) return; const [x, y] = pos(a); g.globalAlpha = 1 - age / 4; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 10 + age * 22, 0, 7); g.stroke(); });
+  g.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+poll();
+}
+</script>
+</body>
+</html>
